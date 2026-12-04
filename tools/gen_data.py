@@ -218,12 +218,12 @@ card(MO, "quick_margin", "Quick Margin", "SPELL", "STARTER", 1, "NONE",
      "Draw {e0}. Gain {e1} Spark.", "", effects=[eff("DRAW", 1), eff("GAIN_SPARK", 1)], collectible=False)
 
 # Minions (not upgradable)
-card(MI, "thimble_gnat", "Thimble Gnat", "CREATURE", "MINION", 0, "EMPTY_ALLY", "", atk=2, hp=3, collectible=False)
-card(MI, "briar_sprout", "Briar Sprout", "CREATURE", "MINION", 0, "EMPTY_ALLY", "Meadow-born.", atk=1, hp=5,
+card(MI, "thimble_gnat", "Thimble Gnat", "CREATURE", "MINION", 0, "EMPTY_ALLY", "", atk=3, hp=5, collectible=False)
+card(MI, "briar_sprout", "Briar Sprout", "CREATURE", "MINION", 0, "EMPTY_ALLY", "Meadow-born.", atk=2, hp=7,
      aff="MEADOW", collectible=False)
-card(MI, "puddle_squire", "Puddle Squire", "CREATURE", "MINION", 0, "EMPTY_ALLY", "Bog-born.", atk=3, hp=5,
+card(MI, "puddle_squire", "Puddle Squire", "CREATURE", "MINION", 0, "EMPTY_ALLY", "Bog-born.", atk=4, hp=7,
      aff="BOG", collectible=False)
-card(MI, "ember_moth", "Ember Moth", "CREATURE", "MINION", 0, "EMPTY_ALLY", "Cinder-born.", atk=3, hp=3,
+card(MI, "ember_moth", "Ember Moth", "CREATURE", "MINION", 0, "EMPTY_ALLY", "Cinder-born.", atk=4, hp=5,
      aff="CINDER", collectible=False)
 
 for d in list(ALL_CARDS):
@@ -261,15 +261,15 @@ def enemy(id, name, title, hp, color, terrain, intents, minions=(), lanes=(), go
     w.write(os.path.join(ROOT, "data/enemies", id + ".tres"), props)
 
 
-enemy("briar_imp", "Briar Imp", "Hedge Vandal", 36, "0.62, 0.78, 0.35, 1", ["MEADOW", "BARE", "BARE"],
-      [intent("SUMMON", rule="EMPTY_ENEMY", summon="thimble_gnat"), intent("STRIKE", 6, "EMPTY_PLAYER"),
-       intent("STITCH_SELF", 6), intent("STRIKE", 9, "STRONGEST")],
+enemy("briar_imp", "Briar Imp", "Hedge Vandal", 60, "0.62, 0.78, 0.35, 1", ["MEADOW", "BARE", "BARE"],
+      [intent("SUMMON", rule="EMPTY_ENEMY", summon="thimble_gnat"), intent("STRIKE", 9, "EMPTY_PLAYER"),
+       intent("STITCH_SELF", 8), intent("STRIKE", 13, "STRONGEST")],
       minions=["briar_sprout"], lanes=[0])
-enemy("moth_courier", "Moth Courier", "Bearer of Lost Letters", 32, "0.85, 0.75, 0.55, 1", ["BARE", "FROST", "BARE"],
-      [intent("STRIKE", 5, "RANDOM"), intent("SHIFT", rule="STRONGEST", terrain="CINDER"),
-       intent("SUMMON", rule="EMPTY_ENEMY", summon="ember_moth"), intent("STRIKE", 10, "EMPTY_PLAYER")])
-enemy("puddle_knight", "Puddle Knight", "Sworn to the Drowned Hem", 44, "0.45, 0.55, 0.85, 1", ["BOG", "BARE", "BOG"],
-      [intent("STITCH_SELF", 8), intent("STRIKE", 7, "STRONGEST"), intent("RALLY", 1),
+enemy("moth_courier", "Moth Courier", "Bearer of Lost Letters", 54, "0.85, 0.75, 0.55, 1", ["BARE", "FROST", "BARE"],
+      [intent("STRIKE", 8, "RANDOM"), intent("SHIFT", rule="STRONGEST", terrain="CINDER"),
+       intent("SUMMON", rule="EMPTY_ENEMY", summon="ember_moth"), intent("STRIKE", 14, "EMPTY_PLAYER")])
+enemy("puddle_knight", "Puddle Knight", "Sworn to the Drowned Hem", 70, "0.45, 0.55, 0.85, 1", ["BOG", "BARE", "BOG"],
+      [intent("STITCH_SELF", 10), intent("STRIKE", 11, "STRONGEST"), intent("RALLY", 2),
        intent("SUMMON", rule="EMPTY_ENEMY", summon="puddle_squire")],
       minions=["puddle_squire"], lanes=[1], gold=(15, 24))
 
