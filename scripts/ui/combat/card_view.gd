@@ -129,8 +129,12 @@ func _draw() -> void:
 	if card.is_creature() and card.affinity != Terrain.Type.BARE:
 		type_line += " · " + Terrain.display_name(card.affinity)
 	var type_x: float = 34.0 if card.is_creature() else 14.0  # clear the stat badges
-	draw_string(font, Vector2(type_x, 134), type_line, HORIZONTAL_ALIGNMENT_LEFT, CARD_SIZE.x - type_x * 2.0, 13,
-		Color(Palette.INK, 0.65))
+	var type_width: float = CARD_SIZE.x - type_x * 2.0
+	var type_size: int = 13
+	while type_size > 9 and font.get_string_size(type_line, HORIZONTAL_ALIGNMENT_LEFT, -1, type_size).x > type_width:
+		type_size -= 1
+	draw_string(font, Vector2(type_x, 134), type_line, HORIZONTAL_ALIGNMENT_CENTER if card.is_creature()
+		else HORIZONTAL_ALIGNMENT_LEFT, type_width, type_size, Color(Palette.INK, 0.65))
 
 	# Rules text.
 	var max_lines: int = int((CARD_SIZE.y - 154.0) / 17.0)
