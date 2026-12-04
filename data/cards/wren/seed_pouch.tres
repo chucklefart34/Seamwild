@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="CardData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/card_data.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/data/effect_data.gd" id="2_effect_data"]
+[ext_resource type="Resource" path="res://data/cards/wren/mossling.tres" id="3_mossling"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect_data")
+kind = 8
+amount = 2
+target = 0
+terrain = 0
+condition = 0
+condition_terrain = 0
+lane_override = -1
+card = ExtResource("3_mossling")
+
+[resource]
+script = ExtResource("1_main")
+id = &"seed_pouch"
+display_name = "Seed Pouch"
+card_type = 1
+rarity = 1
+cost = 1
+target = 0
+rules_text = "Add 2 Mosslings to your hand."
+flavor = "Shake gently. Something will answer."
+collectible = true
+attack = 0
+health = 0
+affinity = 0
+structure_effects = []
+upgraded_id = &"seed_pouch+"
+effects = [SubResource("Effect_1")]

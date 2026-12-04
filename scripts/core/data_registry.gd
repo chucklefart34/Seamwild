@@ -7,6 +7,7 @@ extends RefCounted
 const CHARACTER_DIR: String = "res://data/characters/"
 const CARD_DIR: String = "res://data/cards/"
 const ENEMY_DIR: String = "res://data/enemies/"
+const RELIC_DIR: String = "res://data/relics/"
 
 static var _characters: Array[CharacterData] = []
 static var _characters_by_id: Dictionary = {}
@@ -14,6 +15,8 @@ static var _cards_by_id: Dictionary = {}
 static var _enemies_by_id: Dictionary = {}
 static var _cards_loaded: bool = false
 static var _enemies_loaded: bool = false
+static var _relics_by_id: Dictionary = {}
+static var _relics_loaded: bool = false
 
 
 # ---------------------------------------------------------------- characters
@@ -85,6 +88,49 @@ static func enemies_of_tier(tier: int) -> Array[EnemyData]:
 	return out
 
 
+# ---------------------------------------------------------------- relics
+
+static func get_relic(id: StringName) -> RelicData:
+	_ensure_relics()
+	return _relics_by_id.get(id) as RelicData
+
+
+static func all_relics() -> Array[RelicData]:
+	_ensure_relics()
+	var out: Array[RelicData] = []
+	for relic: Variant in _relics_by_id.values():
+		out.append(relic)
+	out.sort_custom(func(a: RelicData, b: RelicData) -> bool: return String(a.id) < String(b.id))
+	return out
+
+
+static func relics_from_ids(ids: Array[StringName]) -> Array[RelicData]:
+	var out: Array[RelicData] = []
+	for id: StringName in ids:
+		var relic: RelicData = get_relic(id)
+		if relic == null:
+			push_warning("DataRegistry: unknown relic id '%s' skipped." % id)
+		else:
+			out.append(relic)
+	return out
+
+
+static func _ensure_relics() -> void:
+	if _relics_loaded:
+		return
+	_relics_loaded = true
+	for path: String in list_resource_paths(RELIC_DIR, true):
+		var res: Resource = load(path)
+		if not (res is RelicData):
+			push_warning("DataRegistry: %s is not a RelicData." % path)
+			continue
+		var relic: RelicData = res
+		if relic.id == &"" or _relics_by_id.has(relic.id):
+			push_warning("DataRegistry: missing or duplicate relic id in %s." % path)
+			continue
+		_relics_by_id[relic.id] = relic
+
+
 # ---------------------------------------------------------------- cache
 
 ## Clears caches (useful for hot-reloading data while developing).
@@ -93,8 +139,10 @@ static func clear_cache() -> void:
 	_characters_by_id.clear()
 	_cards_by_id.clear()
 	_enemies_by_id.clear()
+	_relics_by_id.clear()
 	_cards_loaded = false
 	_enemies_loaded = false
+	_relics_loaded = false
 
 
 static func _load_characters() -> void:

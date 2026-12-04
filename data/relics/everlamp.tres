@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="RelicData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/relic_data.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/data/effect_data.gd" id="2_effect_data"]
+[ext_resource type="Resource" path="res://data/cards/hesper/lantern_post.tres" id="3_lantern_post"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect_data")
+kind = 9
+amount = 0
+target = 0
+terrain = 0
+condition = 0
+condition_terrain = 0
+lane_override = 1
+card = ExtResource("3_lantern_post")
+
+[resource]
+script = ExtResource("1_main")
+id = &"everlamp"
+display_name = "Everlamp"
+description = "Each combat begins with a Lantern Post in the middle lane."
+rarity = 0
+trigger = 1
+effects = [SubResource("Effect_1")]
+card_type_filter = -1
+every_n = 1
+bonus_max_spark = 0
+bonus_hand_size = 0
+bonus_max_hp = 0
+accent_color = Color(0.94, 0.54, 0.24, 1)

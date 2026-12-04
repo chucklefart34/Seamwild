@@ -12,6 +12,8 @@ enum Kind {
 	SET_TERRAIN,  ## Change the chosen lane's terrain to `terrain`.
 	BUFF_ATTACK,  ## Permanently give +`amount` Attack.
 	BUFF_HEALTH,  ## Permanently give +`amount` max HP (and heal that much).
+	CREATE_CARD,  ## Add `amount` copies of `card` to your hand.
+	PLACE_STRUCTURE,  ## Put structure `card` into your fixture slot of the lane.
 }
 
 enum Target {
@@ -31,6 +33,7 @@ enum Condition {
 	PREVIOUS_CARD_WAS_CREATURE,  ## "Follow-up": the card played before this was a creature.
 	LANE_ENEMY_EMPTY,            ## Chosen lane has no enemy creature.
 	LANE_ALLY_EMPTY,             ## Chosen lane has no ally creature.
+	NO_ALLY_UNITS,               ## You control no creatures at all.
 }
 
 @export var kind: Kind = Kind.DAMAGE
@@ -39,3 +42,7 @@ enum Condition {
 @export var terrain: Terrain.Type = Terrain.Type.BARE
 @export var condition: Condition = Condition.NONE
 @export var condition_terrain: Terrain.Type = Terrain.Type.BARE
+## Card used by CREATE_CARD and PLACE_STRUCTURE.
+@export var card: CardData
+## If 0-2, the effect uses this lane instead of the chosen one (e.g. relics: "middle lane").
+@export_range(-1, 2) var lane_override: int = -1

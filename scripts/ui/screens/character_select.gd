@@ -88,8 +88,11 @@ func _select(character: CharacterData) -> void:
 	var unlocked: bool = SaveManager.is_character_unlocked(character)
 	if unlocked:
 		_detail_name.text = "%s — %s" % [character.display_name, character.playstyle]
+		var relic: RelicData = DataRegistry.get_relic(character.starting_relic_id)
+		var relic_name: String = relic.display_name if relic else character.starting_relic_name
+		var relic_text: String = relic.description if relic else character.starting_relic_text
 		_detail_body.text = "%s: %s\nStarting relic — %s: %s" % [character.mechanic_name,
-			character.mechanic_text, character.starting_relic_name, character.starting_relic_text]
+			character.mechanic_text, relic_name, relic_text]
 		_begin.text = "Begin Journey"
 		_begin.disabled = false
 	else:

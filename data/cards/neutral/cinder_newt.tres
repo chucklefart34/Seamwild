@@ -1,9 +1,9 @@
 [gd_resource type="Resource" script_class="CardData" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://scripts/data/card_data.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/data/card_data.gd" id="1_main"]
 
 [resource]
-script = ExtResource("1_card")
+script = ExtResource("1_main")
 id = &"cinder_newt"
 display_name = "Cinder Newt"
 card_type = 0
@@ -16,4 +16,6 @@ collectible = true
 attack = 3
 health = 2
 affinity = 3
+structure_effects = []
+upgraded_id = &"cinder_newt+"
 effects = []

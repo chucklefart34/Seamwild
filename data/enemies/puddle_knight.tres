@@ -1,11 +1,11 @@
 [gd_resource type="Resource" script_class="EnemyData" load_steps=8 format=3]
 
-[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_enemy"]
-[ext_resource type="Script" path="res://scripts/data/intent_data.gd" id="2_intent"]
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/data/intent_data.gd" id="2_intent_data"]
 [ext_resource type="Resource" path="res://data/cards/minions/puddle_squire.tres" id="3_puddle_squire"]
 
 [sub_resource type="Resource" id="Intent_1"]
-script = ExtResource("2_intent")
+script = ExtResource("2_intent_data")
 kind = 2
 amount = 8
 lane_rule = 0
@@ -13,7 +13,7 @@ fixed_lane = 0
 terrain = 0
 
 [sub_resource type="Resource" id="Intent_2"]
-script = ExtResource("2_intent")
+script = ExtResource("2_intent_data")
 kind = 0
 amount = 7
 lane_rule = 2
@@ -21,7 +21,7 @@ fixed_lane = 0
 terrain = 0
 
 [sub_resource type="Resource" id="Intent_3"]
-script = ExtResource("2_intent")
+script = ExtResource("2_intent_data")
 kind = 4
 amount = 1
 lane_rule = 0
@@ -29,7 +29,7 @@ fixed_lane = 0
 terrain = 0
 
 [sub_resource type="Resource" id="Intent_4"]
-script = ExtResource("2_intent")
+script = ExtResource("2_intent_data")
 kind = 1
 amount = 0
 lane_rule = 4
@@ -38,7 +38,7 @@ terrain = 0
 summon = ExtResource("3_puddle_squire")
 
 [resource]
-script = ExtResource("1_enemy")
+script = ExtResource("1_main")
 id = &"puddle_knight"
 display_name = "Puddle Knight"
 title = "Sworn to the Drowned Hem"

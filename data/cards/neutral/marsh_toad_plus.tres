@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="CardData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/card_data.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/data/effect_data.gd" id="2_effect_data"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect_data")
+kind = 1
+amount = 7
+target = 1
+terrain = 0
+condition = 0
+condition_terrain = 0
+lane_override = -1
+
+[resource]
+script = ExtResource("1_main")
+id = &"marsh_toad+"
+display_name = "Marsh Toad+"
+card_type = 0
+rarity = 1
+cost = 2
+target = 1
+rules_text = "Summon: give yourself 7 Stitch."
+flavor = "Sits. Waits. Judges."
+collectible = false
+attack = 3
+health = 10
+affinity = 2
+structure_effects = []
+upgraded_id = &""
+effects = [SubResource("Effect_1")]

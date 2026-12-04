@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="CardData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/card_data.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/data/effect_data.gd" id="2_effect_data"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect_data")
+kind = 1
+amount = 5
+target = 7
+terrain = 0
+condition = 1
+condition_terrain = 1
+lane_override = -1
+
+[resource]
+script = ExtResource("1_main")
+id = &"thornback_hog+"
+display_name = "Thornback Hog+"
+card_type = 0
+rarity = 1
+cost = 2
+target = 1
+rules_text = "Summon: if this lane is Meadow, gain 5 Stitch."
+flavor = "All prickle, no patience."
+collectible = false
+attack = 4
+health = 8
+affinity = 1
+structure_effects = []
+upgraded_id = &""
+effects = [SubResource("Effect_1")]

@@ -69,6 +69,20 @@ func _check_resources(root: String) -> void:
 		_fail("no characters found")
 	if DataRegistry.enemies_of_tier(EnemyData.Tier.NORMAL).is_empty():
 		_fail("no normal enemies found")
+	for card: CardData in DataRegistry.all_cards():
+		if card.upgraded_id != &"" and DataRegistry.get_card(card.upgraded_id) == null:
+			_fail("card %s upgrades to missing %s" % [card.id, card.upgraded_id])
+		for effect: EffectData in card.get_effects():
+			if (effect.kind == EffectData.Kind.CREATE_CARD or effect.kind == EffectData.Kind.PLACE_STRUCTURE) \
+					and effect.card == null:
+				_fail("card %s has an effect missing its card" % card.id)
+	for character: CharacterData in DataRegistry.characters():
+		if DataRegistry.cards_from_ids(character.starter_deck).size() != character.starter_deck.size():
+			_fail("starter deck of %s has unknown cards" % character.id)
+		if character.starting_relic_id != &"" and DataRegistry.get_relic(character.starting_relic_id) == null:
+			_fail("starting relic of %s missing" % character.id)
+	if DataRegistry.all_relics().is_empty():
+		_fail("no relics found")
 
 
 func _check_combat() -> void:
@@ -84,15 +98,28 @@ func _check_combat() -> void:
 	var big_deck: Array[CardData] = []
 	big_deck.append_array(deck)
 	big_deck.append_array(DataRegistry.reward_pool())
+	var starter_relics: Array[RelicData] = DataRegistry.relics_from_ids([wren.starting_relic_id])
+	var every_relic: Array[RelicData] = DataRegistry.all_relics()
+	var upgraded_deck: Array[CardData] = []
+	for card: CardData in big_deck:
+		var up: CardData = DataRegistry.get_card(card.upgraded_id) if card.upgraded_id != &"" else null
+		upgraded_deck.append(up if up != null else card)
 	for enemy: EnemyData in all_enemies:
 		for seed_value: int in [1, 2, 3]:
-			_simulate(enemy, deck, wren, seed_value)
-			_simulate(enemy, big_deck, wren, seed_value + 100)
+			_simulate(enemy, deck, wren, seed_value, starter_relics)
+			_simulate(enemy, big_deck, wren, seed_value + 100, every_relic)
+			_simulate(enemy, upgraded_deck, wren, seed_value + 200, every_relic)
+	# Every Wanderer's starter deck + starting relic must work too.
+	for character: CharacterData in DataRegistry.characters():
+		_simulate(all_enemies[0], DataRegistry.cards_from_ids(character.starter_deck), character, 7,
+			DataRegistry.relics_from_ids([character.starting_relic_id]))
 
 
-func _simulate(enemy: EnemyData, deck: Array[CardData], character: CharacterData, seed_value: int) -> void:
+func _simulate(enemy: EnemyData, deck: Array[CardData], character: CharacterData, seed_value: int,
+		relics: Array[RelicData]) -> void:
 	var c: CombatController = CombatController.new()
-	c.setup(enemy, deck, character.max_hp, character.max_hp, character.mechanic, seed_value)
+	c.setup(enemy, deck, character.max_hp, character.max_hp, character.mechanic, seed_value, relics)
+	c.start_combat()
 	c.start_player_turn()
 	var turns: int = 0
 	while not c.is_over() and turns < 60:
@@ -132,20 +159,31 @@ func _simulate(enemy: EnemyData, deck: Array[CardData], character: CharacterData
 		for lane_state: LaneState in s.lanes:
 			if lane_state.ally != null:
 				total_cards += 1
-		if total_cards != deck.size():
-			_fail("card count drifted (%d != %d) vs %s" % [total_cards, deck.size(), enemy.id])
+			if lane_state.structure != null:
+				total_cards += 1
+		if total_cards != deck.size() + s.cards_created:
+			_fail("card count drifted (%d != %d) vs %s" % [total_cards, deck.size() + s.cards_created, enemy.id])
 			return
 	if not c.is_over():
 		_fail("combat vs %s (seed %d) did not finish in 60 turns" % [enemy.id, seed_value])
 	else:
-		print("  %s seed %d: %s in %d turns" % [enemy.id, seed_value,
-			"win" if c.state.outcome == CombatState.Outcome.VICTORY else "loss", turns])
+		print("  %s seed %d (%d cards, %d relics): %s in %d turns, %d HP left" % [enemy.id, seed_value,
+			deck.size(), relics.size(),
+			"win" if c.state.outcome == CombatState.Outcome.VICTORY else "loss", turns, c.state.hero_hp])
 
 
 func _check_scenes() -> void:
 	# Combat needs a run with a pending fight.
 	var wren: CharacterData = DataRegistry.get_character(&"wren")
 	RunManager.start_new_run(wren, 12345)
+	if RunManager.get_relics().is_empty():
+		_fail("new run has no starting relic")
+	var upgradable: Array[int] = RunManager.upgradable_indices()
+	if upgradable.is_empty() or not RunManager.upgrade_card(upgradable[0]):
+		_fail("upgrading a starter card failed")
+	RunManager.obtain_relic(&"thimble_of_plenty")
+	if RunManager.current_run.max_hp != wren.max_hp + 8:
+		_fail("Thimble of Plenty did not raise max HP")
 	RunManager.begin_combat(RunManager.pick_skirmish())
 	for path: String in _files("res://scenes", ".tscn"):
 		var packed: PackedScene = load(path) as PackedScene

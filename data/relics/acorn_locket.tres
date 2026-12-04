@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="RelicData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/relic_data.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/data/effect_data.gd" id="2_effect_data"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect_data")
+kind = 1
+amount = 3
+target = 6
+terrain = 0
+condition = 0
+condition_terrain = 0
+lane_override = -1
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("2_effect_data")
+kind = 6
+amount = 1
+target = 6
+terrain = 0
+condition = 0
+condition_terrain = 0
+lane_override = -1
+
+[sub_resource type="Resource" id="Effect_3"]
+script = ExtResource("2_effect_data")
+kind = 7
+amount = 1
+target = 6
+terrain = 0
+condition = 0
+condition_terrain = 0
+lane_override = -1
+
+[resource]
+script = ExtResource("1_main")
+id = &"acorn_locket"
+display_name = "Acorn Locket"
+description = "Your first creature each combat gains 3 Stitch and +1/+1."
+rarity = 0
+trigger = 3
+effects = [SubResource("Effect_1"), SubResource("Effect_2"), SubResource("Effect_3")]
+card_type_filter = -1
+every_n = 1
+bonus_max_spark = 0
+bonus_hand_size = 0
+bonus_max_hp = 0
+accent_color = Color(0.44, 0.68, 0.36, 1)

@@ -26,6 +26,10 @@ var _dragged: CardView = null
 var _busy: bool = false
 var _result_shown: bool = false
 var _reward_taken: bool = false
+var _relic_taken: bool = false
+var _victory_rng: RandomNumberGenerator
+var _victory_gold: int = 0
+var _result_root: Control = null
 
 
 # ================================================================ build
@@ -67,9 +71,19 @@ func _build() -> void:
 
 	controller = CombatController.new()
 	controller.setup(enemy, DataRegistry.cards_from_ids(run.deck), run.current_hp, run.max_hp,
-		character.mechanic, run.run_seed + run.floor_index * 7919 + 17)
-	controller.start_player_turn()
+		character.mechanic, run.run_seed + run.floor_index * 7919 + 17, RunManager.get_relics())
 	_refresh_all()
+	_open_combat()
+
+
+func _open_combat() -> void:
+	_busy = true
+	await get_tree().process_frame
+	await _present(controller.start_combat())
+	controller.start_player_turn()
+	_busy = false
+	_refresh_all()
+	_check_end()
 
 
 func _build_top_row() -> void:
@@ -170,7 +184,7 @@ func _refresh_all() -> void:
 	for i: int in _lanes.size():
 		var lane: LaneState = s.lanes[i]
 		var view: LaneView = _lanes[i]
-		view.set_terrain(lane.terrain)
+		view.set_terrain(lane.terrain, lane.structure.display_name if lane.structure != null else "")
 		var preview: Dictionary = controller.incoming_preview(i)
 		view.enemy_slot.show_unit(lane.enemy, controller.effective_attack(lane.enemy, i))
 		view.ally_slot.show_unit(lane.ally, controller.effective_attack(lane.ally, i),
@@ -463,6 +477,14 @@ func _show_event(event: Dictionary) -> void:
 		"death":
 			FloatingText.spawn(_overlay, at, "%s unravels" % str(event.get("name", "")), Palette.PARCHMENT, 20)
 			AudioManager.play_ui(&"back")
+		"relic":
+			FloatingText.spawn(_overlay, at + Vector2(0, -40), str(event.get("name", "")), Palette.GOLD, 24)
+		"structure_placed":
+			FloatingText.spawn(_overlay, _anchor("lane", lane), str(event.get("name", "")), Palette.GOLD, 22)
+		"create":
+			FloatingText.spawn(_overlay, at, "+%d %s" % [amount, str(event.get("name", ""))], Palette.PARCHMENT, 22)
+		"spark":
+			FloatingText.spawn(_overlay, at, "+%d Spark" % amount, Palette.GOLD, 24)
 		"terrain":
 			FloatingText.spawn(_overlay, _anchor("lane", lane), Terrain.display_name(amount),
 				Terrain.color(amount).lightened(0.3), 26)
@@ -533,25 +555,96 @@ func _check_end() -> void:
 
 
 func _show_victory() -> void:
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = run.run_seed + run.floor_index * 104729 + 3
-	var gold: int = rng.randi_range(enemy.gold_min, maxi(enemy.gold_min, enemy.gold_max))
-	RunManager.complete_combat(controller.state.hero_hp, gold)
+	_victory_rng = RandomNumberGenerator.new()
+	_victory_rng.seed = run.run_seed + run.floor_index * 104729 + 3
+	_victory_gold = _victory_rng.randi_range(enemy.gold_min, maxi(enemy.gold_min, enemy.gold_max))
+	RunManager.complete_combat(controller.state.hero_hp, _victory_gold)
 	Haptics.heavy()
+	var intro: String = "%s is unstitched. +%d Buttons." % [enemy.display_name, _victory_gold]
+	if RunManager.relic_reward_due():
+		var choices: Array[RelicData] = RunManager.relic_choices(_victory_rng, 2)
+		if not choices.is_empty():
+			_show_relic_step(intro, choices)
+			return
+	_show_card_step(intro)
 
+
+func _show_relic_step(intro: String, choices: Array[RelicData]) -> void:
+	var box: VBoxContainer = _result_panel("Victory!", intro + "\nA relic glints in the seams. Choose one.")
+	var row: HBoxContainer = HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 20)
+	box.add_child(row)
+	for relic: RelicData in choices:
+		var button: Button = make_button("%s\n%s" % [relic.display_name, relic.description], &"",
+			_on_relic_chosen.bind(relic.id), 320)
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		button.custom_minimum_size.y = 150
+		row.add_child(button)
+
+
+func _on_relic_chosen(relic_id: StringName) -> void:
+	if _relic_taken:
+		return
+	_relic_taken = true
+	RunManager.obtain_relic(relic_id)
+	_show_card_step("Relic gained.")
+
+
+func _show_card_step(intro: String) -> void:
 	var box: VBoxContainer = _result_panel("Victory!",
-		"%s is unstitched. +%d Buttons. Choose a card to add to your deck." % [enemy.display_name, gold])
+		intro + " Add a card to your deck, or upgrade one you already have.")
 	var row: HBoxContainer = HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 24)
 	box.add_child(row)
-	for card: CardData in _pick_rewards(rng, 3):
+	for card: CardData in _pick_rewards(_victory_rng, 3):
 		var view: CardView = CardView.new().setup(card)
 		view.tapped.connect(_on_reward_chosen)
 		row.add_child(view)
-	var skip: Button = make_button("Skip", &"GhostButton", _on_reward_skipped, 200)
-	skip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	box.add_child(skip)
+	var buttons: HBoxContainer = HBoxContainer.new()
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	buttons.add_theme_constant_override("separation", 20)
+	box.add_child(buttons)
+	if not RunManager.upgradable_indices().is_empty():
+		buttons.add_child(make_button("Upgrade a card instead", &"", _show_upgrade_step, 320))
+	buttons.add_child(make_button("Skip", &"GhostButton", _on_reward_skipped, 200))
+
+
+func _show_upgrade_step() -> void:
+	var box: VBoxContainer = _result_panel("Upgrade a card", "Tap a card to see it upgraded for good.")
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(700, 430)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	box.add_child(scroll)
+	var grid: HFlowContainer = HFlowContainer.new()
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	scroll.add_child(grid)
+	var seen: Dictionary = {}
+	for index: int in RunManager.upgradable_indices():
+		var card_id: StringName = run.deck[index]
+		if seen.has(card_id):
+			continue
+		seen[card_id] = true
+		var upgraded: CardData = DataRegistry.get_card(DataRegistry.get_card(card_id).upgraded_id)
+		var view: CardView = CardView.new().setup(upgraded)
+		view.consume_input = false
+		view.set_meta(&"deck_index", index)
+		view.tapped.connect(_on_upgrade_chosen)
+		grid.add_child(view)
+	var back: Button = make_button("Back", &"GhostButton", _show_card_step.bind("Changed your mind?"), 200)
+	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(back)
+
+
+func _on_upgrade_chosen(view: CardView) -> void:
+	if _reward_taken:
+		return
+	_reward_taken = true
+	RunManager.upgrade_card(int(view.get_meta(&"deck_index")))
+	GameManager.goto(&"run_overview")
 
 
 func _show_defeat() -> void:
@@ -599,7 +692,10 @@ func _pick_rewards(rng: RandomNumberGenerator, count: int) -> Array[CardData]:
 
 
 func _result_panel(title: String, body: String) -> VBoxContainer:
+	if _result_root != null:
+		_result_root.queue_free()
 	var dim: ColorRect = ColorRect.new()
+	_result_root = dim
 	dim.color = Color(0, 0, 0, 0.7)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP

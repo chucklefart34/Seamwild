@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CardData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/card_data.gd" id="1_main"]
+
+[resource]
+script = ExtResource("1_main")
+id = &"cinder_newt+"
+display_name = "Cinder Newt+"
+card_type = 0
+rarity = 1
+cost = 1
+target = 1
+rules_text = "Cinder-born. Fragile, fierce."
+flavor = "It eats sparks. It is always hungry."
+collectible = false
+attack = 4
+health = 4
+affinity = 3
+structure_effects = []
+upgraded_id = &""
+effects = []

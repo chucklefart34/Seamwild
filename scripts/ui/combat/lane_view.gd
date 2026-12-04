@@ -11,6 +11,7 @@ var ally_slot: SlotView
 var _terrain_label: Label
 var _terrain: int = Terrain.Type.BARE
 var _highlight: bool = false
+var _structure_name: String = ""
 
 
 func _init() -> void:
@@ -42,10 +43,14 @@ func _ready() -> void:
 	set_terrain(_terrain)
 
 
-func set_terrain(terrain: int) -> void:
+func set_terrain(terrain: int, structure_name: String = "") -> void:
 	_terrain = terrain
+	_structure_name = structure_name
 	if _terrain_label:
-		_terrain_label.text = Terrain.display_name(terrain).to_upper()
+		var text: String = Terrain.display_name(terrain).to_upper()
+		if structure_name != "":
+			text += "  ·  " + structure_name
+		_terrain_label.text = text
 		_terrain_label.tooltip_text = Terrain.rule_text(terrain)
 	queue_redraw()
 

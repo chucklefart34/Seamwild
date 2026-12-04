@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="RelicData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/relic_data.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/data/effect_data.gd" id="2_effect_data"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect_data")
+kind = 0
+amount = 4
+target = 3
+terrain = 0
+condition = 0
+condition_terrain = 0
+lane_override = -1
+
+[resource]
+script = ExtResource("1_main")
+id = &"tinderbox"
+display_name = "Tinderbox"
+description = "Start of combat: deal 4 to every enemy creature."
+rarity = 1
+trigger = 1
+effects = [SubResource("Effect_1")]
+card_type_filter = -1
+every_n = 1
+bonus_max_spark = 0
+bonus_hand_size = 0
+bonus_max_hp = 0
+accent_color = Color(0.95, 0.76, 0.31, 1)

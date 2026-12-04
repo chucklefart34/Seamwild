@@ -4,7 +4,7 @@ extends RefCounted
 ## and plays back the returned event dictionaries as animations.
 ##
 ## Round order:
-##   start_player_turn() -> play_card()* -> end_player_turn()
+##   start_combat() -> start_player_turn() -> play_card()* -> end_player_turn()
 ##   -> clash_lane(0..2) -> begin_enemy_phase() -> minion_strike(0..2) -> foe_action()
 ##   -> end_of_round() -> start_player_turn() ...
 ##
@@ -25,13 +25,18 @@ var _next_uid: int = 1
 
 
 func setup(enemy: EnemyData, deck_cards: Array[CardData], hero_hp: int, hero_max_hp: int,
-		mechanic: int, seed_value: int) -> void:
+		mechanic: int, seed_value: int, relics: Array[RelicData] = []) -> void:
 	rng.seed = seed_value
 	state = CombatState.new()
 	state.enemy = enemy
 	state.hero_hp = hero_hp
 	state.hero_max_hp = hero_max_hp
+	state.relics.append_array(relics)
 	state.max_spark = BASE_SPARK
+	state.hand_size = HAND_SIZE
+	for relic: RelicData in relics:
+		state.max_spark += relic.bonus_max_spark
+		state.hand_size += relic.bonus_hand_size
 	state.foe_hp = enemy.max_hp
 	state.foe_max_hp = enemy.max_hp
 	state.mechanic = mechanic
@@ -58,6 +63,13 @@ func is_over() -> bool:
 
 # ================================================================ turn steps
 
+## Once per fight, before the first turn: combat-start relics.
+func start_combat() -> Array[Dictionary]:
+	var events: Array[Dictionary] = []
+	_fire_relics(RelicData.Trigger.COMBAT_START, {"kind": "none", "lane": -1}, events)
+	return events
+
+
 func start_player_turn() -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
 	if is_over():
@@ -80,8 +92,16 @@ func start_player_turn() -> Array[Dictionary]:
 			unit.hp += 1
 			events.append(_ev("rooted", "ally", i, 1))
 	state.spark = state.max_spark
-	var drawn: int = state.deck.draw(HAND_SIZE, HAND_LIMIT)
+	var drawn: int = state.deck.draw(state.hand_size, HAND_LIMIT)
 	events.append({"type": "draw", "amount": drawn})
+	for i: int in LANE_COUNT:
+		var structure: CardData = state.lanes[i].structure
+		if structure == null or is_over():
+			continue
+		events.append({"type": "structure", "side": "lane", "lane": i, "amount": 0, "name": structure.display_name})
+		for effect: EffectData in structure.get_structure_effects():
+			_apply_effect(effect, {"kind": "lane", "lane": i}, -1, events)
+	_fire_relics(RelicData.Trigger.TURN_START, {"kind": "none", "lane": -1}, events)
 	_plan_intent()
 	return events
 
@@ -271,15 +291,30 @@ func play_card(hand_index: int, target: Dictionary) -> Array[Dictionary]:
 		summoned_lane = int(target["lane"])
 		state.lanes[summoned_lane].ally = _make_unit(card, true)
 		events.append(_ev("summon", "ally", summoned_lane, 0))
+	elif card.card_type == CardData.CardType.STRUCTURE:
+		_place_structure(card, int(target["lane"]), events)
 
 	for effect: EffectData in card.get_effects():
 		_apply_effect(effect, target, summoned_lane, events)
 		if is_over():
 			break
 
-	if not card.is_creature():
+	if card.card_type == CardData.CardType.SPELL or card.card_type == CardData.CardType.TERRAIN:
 		state.deck.discard.append(card)
 	state.previous_card_type = card.card_type
+
+	if summoned_lane >= 0 and not is_over():
+		state.creatures_summoned += 1
+		var summon_target: Dictionary = {"kind": "ally_slot", "lane": summoned_lane}
+		if state.creatures_summoned == 1:
+			_fire_relics(RelicData.Trigger.FIRST_SUMMON, summon_target, events)
+		_fire_relics(RelicData.Trigger.ON_SUMMON, summon_target, events)
+	var type_count: int = int(state.played_by_type.get(card.card_type, 0)) + 1
+	state.played_by_type[card.card_type] = type_count
+	var total_count: int = int(state.played_by_type.get(-1, 0)) + 1
+	state.played_by_type[-1] = total_count
+	if not is_over():
+		_fire_card_played_relics(card, type_count, total_count, target, events)
 	return events
 
 
@@ -381,6 +416,11 @@ func _condition_met(effect: EffectData, lane: int) -> bool:
 	var condition: int = effect.condition
 	if condition == EffectData.Condition.NONE:
 		return true
+	if condition == EffectData.Condition.NO_ALLY_UNITS:
+		for l: LaneState in state.lanes:
+			if l.ally != null:
+				return false
+		return true
 	if condition == EffectData.Condition.PREVIOUS_CARD_WAS_CREATURE:
 		return state.previous_card_type == CardData.CardType.CREATURE
 	if lane < 0 or lane >= LANE_COUNT:
@@ -396,10 +436,28 @@ func _condition_met(effect: EffectData, lane: int) -> bool:
 
 func _apply_effect(effect: EffectData, target: Dictionary, summoned_lane: int,
 		events: Array[Dictionary]) -> void:
+	if effect.lane_override >= 0 and effect.lane_override < LANE_COUNT:
+		target = {"kind": "lane", "lane": effect.lane_override}
 	var lane: int = int(target.get("lane", -1))
 	if not _condition_met(effect, lane):
 		return
 	var kind: int = effect.kind
+	if kind == EffectData.Kind.CREATE_CARD:
+		if effect.card != null:
+			for i: int in effect.amount:
+				if state.deck.hand.size() < HAND_LIMIT:
+					state.deck.hand.append(effect.card)
+				else:
+					state.deck.discard.append(effect.card)
+				state.cards_created += 1
+			events.append({"type": "create", "side": "hero", "lane": -1, "amount": effect.amount,
+				"name": effect.card.display_name})
+		return
+	if kind == EffectData.Kind.PLACE_STRUCTURE:
+		if effect.card != null and lane >= 0 and lane < LANE_COUNT:
+			state.cards_created += 1
+			_place_structure(effect.card, lane, events)
+		return
 	if kind == EffectData.Kind.DRAW:
 		var drawn: int = state.deck.draw(effect.amount, HAND_LIMIT)
 		events.append({"type": "draw", "amount": drawn})
@@ -542,6 +600,41 @@ func _deal_damage(side: String, lane: int, amount: int, events: Array[Dictionary
 func _absorb(amount: int, stitch: int) -> Vector2i:
 	var blocked: int = mini(stitch, amount)
 	return Vector2i(stitch - blocked, amount - blocked)
+
+
+func _place_structure(card: CardData, lane: int, events: Array[Dictionary]) -> void:
+	var old: CardData = state.lanes[lane].structure
+	if old != null:
+		state.deck.discard.append(old)
+	state.lanes[lane].structure = card
+	events.append({"type": "structure_placed", "side": "lane", "lane": lane, "amount": 0, "name": card.display_name})
+
+
+func _fire_relics(trigger: int, target: Dictionary, events: Array[Dictionary]) -> void:
+	for relic: RelicData in state.relics:
+		if relic.trigger != trigger or is_over():
+			continue
+		_run_relic(relic, target, events)
+
+
+func _fire_card_played_relics(card: CardData, type_count: int, total_count: int, target: Dictionary,
+		events: Array[Dictionary]) -> void:
+	for relic: RelicData in state.relics:
+		if relic.trigger != RelicData.Trigger.ON_CARD_PLAYED or is_over():
+			continue
+		if relic.card_type_filter >= 0 and relic.card_type_filter != card.card_type:
+			continue
+		var count: int = type_count if relic.card_type_filter >= 0 else total_count
+		if count % maxi(1, relic.every_n) == 0:
+			_run_relic(relic, target, events)
+
+
+func _run_relic(relic: RelicData, target: Dictionary, events: Array[Dictionary]) -> void:
+	events.append({"type": "relic", "side": "hero", "lane": -1, "amount": 0, "name": relic.display_name})
+	for effect: EffectData in relic.get_effects():
+		_apply_effect(effect, target, -1, events)
+		if is_over():
+			return
 
 
 func _remove_unit(side: String, lane: int, events: Array[Dictionary]) -> void:

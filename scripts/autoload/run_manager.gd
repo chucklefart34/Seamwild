@@ -38,11 +38,11 @@ func start_new_run(character: CharacterData, seed_override: int = 0) -> RunState
 	run.current_hp = character.max_hp
 	run.gold = character.starting_gold
 	run.deck = character.starter_deck.duplicate()
-	if character.starting_relic_id != &"":
-		run.relics.append(character.starting_relic_id)
 	run.started_unix = int(Time.get_unix_time_from_system())
 
 	current_run = run
+	if character.starting_relic_id != &"":
+		obtain_relic(character.starting_relic_id, false)
 	SaveManager.add_stat("runs_started")
 	SaveManager.save_profile()
 	save_run()
@@ -99,6 +99,68 @@ func complete_combat(hero_hp: int, gold_reward: int) -> void:
 	SaveManager.set_stat_max("best_floor", current_run.floor_index)
 	SaveManager.save_profile()
 	save_run()
+
+
+# ---------------------------------------------------------------- relics & upgrades
+
+func get_relics() -> Array[RelicData]:
+	var out: Array[RelicData] = []
+	if current_run != null:
+		out = DataRegistry.relics_from_ids(current_run.relics)
+	return out
+
+
+## Adds a relic (once) and applies one-time bonuses such as max HP.
+func obtain_relic(relic_id: StringName, save: bool = true) -> void:
+	var relic: RelicData = DataRegistry.get_relic(relic_id)
+	if current_run == null or relic == null or current_run.relics.has(relic_id):
+		return
+	current_run.relics.append(relic_id)
+	if relic.bonus_max_hp != 0:
+		current_run.max_hp = maxi(1, current_run.max_hp + relic.bonus_max_hp)
+		current_run.current_hp = clampi(current_run.current_hp + relic.bonus_max_hp, 1, current_run.max_hp)
+	SaveManager.mark_seen("seen_relics", relic_id)
+	if save:
+		save_run()
+
+
+## Relics offered after a fight: every 3rd floor (Milestone 4 moves this to elites/treasure).
+func relic_reward_due() -> bool:
+	return current_run != null and current_run.floor_index > 0 and current_run.floor_index % 3 == 0
+
+
+func relic_choices(rng: RandomNumberGenerator, count: int) -> Array[RelicData]:
+	var pool: Array[RelicData] = []
+	for relic: RelicData in DataRegistry.all_relics():
+		if relic.rarity != RelicData.Rarity.STARTER and not current_run.relics.has(relic.id):
+			pool.append(relic)
+	var picks: Array[RelicData] = []
+	while picks.size() < count and not pool.is_empty():
+		var index: int = rng.randi_range(0, pool.size() - 1)
+		picks.append(pool[index])
+		pool.remove_at(index)
+	return picks
+
+
+## Deck indices whose card has an upgraded version.
+func upgradable_indices() -> Array[int]:
+	var out: Array[int] = []
+	if current_run == null:
+		return out
+	for i: int in current_run.deck.size():
+		var card: CardData = DataRegistry.get_card(current_run.deck[i])
+		if card != null and card.upgraded_id != &"" and DataRegistry.get_card(card.upgraded_id) != null:
+			out.append(i)
+	return out
+
+
+func upgrade_card(deck_index: int) -> bool:
+	if not upgradable_indices().has(deck_index):
+		return false
+	var card: CardData = DataRegistry.get_card(current_run.deck[deck_index])
+	current_run.deck[deck_index] = card.upgraded_id
+	save_run()
+	return true
 
 
 func add_card_to_deck(card_id: StringName) -> void:

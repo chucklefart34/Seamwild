@@ -14,6 +14,8 @@ const DRAG_THRESHOLD: float = 14.0
 
 var card: CardData
 var interactive: bool = true
+## When false, input still works but also reaches parents (e.g. a ScrollContainer can scroll).
+var consume_input: bool = true
 var dragging: bool = false
 ## Offset from the card's top-left to the finger, so the card doesn't jump when dragged.
 var grab_offset: Vector2 = Vector2.ZERO
@@ -59,7 +61,8 @@ func _gui_input(event: InputEvent) -> void:
 			elif _pressing:
 				tapped.emit(self)
 			_pressing = false
-		accept_event()
+		if consume_input:
+			accept_event()
 		return
 	var motion: InputEventMouseMotion = event as InputEventMouseMotion
 	if motion != null and _pressing:
@@ -68,7 +71,8 @@ func _gui_input(event: InputEvent) -> void:
 			drag_started.emit(self)
 		if dragging:
 			drag_moved.emit(self, motion.global_position)
-		accept_event()
+		if consume_input:
+			accept_event()
 
 
 ## Cancels an in-progress press/drag (e.g. when the hand is rebuilt).

@@ -71,9 +71,11 @@ func _build() -> void:
 		chips.add_child(_chip("%s ×%d" % [entry[0], entry[1]]) if entry[1] > 1 else _chip(entry[0]))
 
 	right_box.add_child(make_label("Relics", &""))
-	var relic_text: String = "%s — %s" % [character.starting_relic_name, character.starting_relic_text] \
-		if run.relics.has(character.starting_relic_id) else ", ".join(_names(run.relics))
-	right_box.add_child(make_label(relic_text, &"CaptionLabel", true))
+	var relic_lines: PackedStringArray = PackedStringArray()
+	for relic: RelicData in RunManager.get_relics():
+		relic_lines.append("%s: %s" % [relic.display_name, relic.description])
+	right_box.add_child(make_label("\n".join(relic_lines) if not relic_lines.is_empty() else "None yet.",
+		&"CaptionLabel", true))
 
 	var filler: Control = Control.new()
 	filler.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -113,14 +115,8 @@ func _group_cards(deck: Array[StringName]) -> Array:
 		counts[id] = int(counts[id]) + 1
 	var out: Array = []
 	for id: StringName in order:
-		out.append([String(id).capitalize(), counts[id]])
-	return out
-
-
-func _names(ids: Array[StringName]) -> Array[String]:
-	var out: Array[String] = []
-	for id: StringName in ids:
-		out.append(String(id).capitalize())
+		var card: CardData = DataRegistry.get_card(id)
+		out.append([card.display_name if card else String(id).capitalize(), counts[id]])
 	return out
 
 

@@ -31,6 +31,15 @@ enum TargetRule {
 @export var health: int = 0
 @export var affinity: Terrain.Type = Terrain.Type.BARE
 
+@export_group("Structure")
+## Structures only: EffectData resolved at the start of each of your turns, using the
+## structure's lane as the chosen lane.
+@export var structure_effects: Array = []
+
+@export_group("Upgrade")
+## Id of the upgraded version ("" = cannot be upgraded). Upgraded cards are separate .tres files.
+@export var upgraded_id: StringName = &""
+
 @export_group("Effects")
 ## EffectData resources, resolved in order when played (after summoning, for creatures).
 ## Kept as an untyped Array so hand-written .tres files always load; entries are type-checked.
@@ -53,6 +62,18 @@ func get_effects() -> Array[EffectData]:
 		elif entry != null:
 			push_warning("CardData '%s': ignoring non-EffectData entry." % id)
 	return out
+
+
+func get_structure_effects() -> Array[EffectData]:
+	var out: Array[EffectData] = []
+	for entry: Variant in structure_effects:
+		if entry is EffectData:
+			out.append(entry)
+	return out
+
+
+func is_upgraded() -> bool:
+	return String(id).ends_with("+")
 
 
 func type_name() -> String:

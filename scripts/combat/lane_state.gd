@@ -5,6 +5,8 @@ extends RefCounted
 var terrain: int = Terrain.Type.BARE
 var ally: UnitState = null
 var enemy: UnitState = null
+## Your structure in this lane's fixture slot (null when empty).
+var structure: CardData = null
 
 
 func unit_on(side: String) -> UnitState:

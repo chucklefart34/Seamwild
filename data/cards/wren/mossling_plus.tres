@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CardData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/card_data.gd" id="1_main"]
+
+[resource]
+script = ExtResource("1_main")
+id = &"mossling+"
+display_name = "Mossling+"
+card_type = 0
+rarity = 0
+cost = 1
+target = 1
+rules_text = "Meadow-born."
+flavor = "A small, damp optimist."
+collectible = false
+attack = 3
+health = 6
+affinity = 1
+structure_effects = []
+upgraded_id = &""
+effects = []

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="RelicData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/relic_data.gd" id="1_main"]
+
+[resource]
+script = ExtResource("1_main")
+id = &"pocket_sundial"
+display_name = "Pocket Sundial"
+description = "Draw 1 extra card each turn."
+rarity = 2
+trigger = 0
+effects = []
+card_type_filter = -1
+every_n = 1
+bonus_max_spark = 0
+bonus_hand_size = 1
+bonus_max_hp = 0
+accent_color = Color(0.95, 0.76, 0.31, 1)

@@ -1,28 +1,30 @@
 [gd_resource type="Resource" script_class="CardData" load_steps=5 format=3]
 
-[ext_resource type="Script" path="res://scripts/data/card_data.gd" id="1_card"]
-[ext_resource type="Script" path="res://scripts/data/effect_data.gd" id="2_effect"]
+[ext_resource type="Script" path="res://scripts/data/card_data.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/data/effect_data.gd" id="2_effect_data"]
 
 [sub_resource type="Resource" id="Effect_1"]
-script = ExtResource("2_effect")
+script = ExtResource("2_effect_data")
 kind = 5
 amount = 0
 target = 0
 terrain = 1
 condition = 0
 condition_terrain = 0
+lane_override = -1
 
 [sub_resource type="Resource" id="Effect_2"]
-script = ExtResource("2_effect")
+script = ExtResource("2_effect_data")
 kind = 3
 amount = 1
 target = 0
 terrain = 0
 condition = 0
 condition_terrain = 0
+lane_override = -1
 
 [resource]
-script = ExtResource("1_card")
+script = ExtResource("1_main")
 id = &"seed_scatter"
 display_name = "Seed Scatter"
 card_type = 3
@@ -35,4 +37,6 @@ collectible = false
 attack = 0
 health = 0
 affinity = 0
+structure_effects = []
+upgraded_id = &"seed_scatter+"
 effects = [SubResource("Effect_1"), SubResource("Effect_2")]
