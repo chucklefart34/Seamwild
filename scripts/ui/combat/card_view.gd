@@ -128,7 +128,8 @@ func _draw() -> void:
 	var type_line: String = card.type_name()
 	if card.is_creature() and card.affinity != Terrain.Type.BARE:
 		type_line += " · " + Terrain.display_name(card.affinity)
-	draw_string(font, Vector2(14, 134), type_line, HORIZONTAL_ALIGNMENT_LEFT, CARD_SIZE.x - 28, 13,
+	var type_x: float = 34.0 if card.is_creature() else 14.0  # clear the stat badges
+	draw_string(font, Vector2(type_x, 134), type_line, HORIZONTAL_ALIGNMENT_LEFT, CARD_SIZE.x - type_x * 2.0, 13,
 		Color(Palette.INK, 0.65))
 
 	# Rules text.
