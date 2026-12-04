@@ -99,7 +99,7 @@ Envelope: `{ "version": int, "saved_at": unix, "data": {...} }`. Write goes temp
 | **M1 Foundation** ✅ | Project, settings, autoloads, save system, theme, menus, character select, run start/continue/abandon | 1 week |
 | **M2 Combat foundation** ✅ | CombatState, lanes and terrain, CardData/CreatureStats, hand (drag + tap-to-target), summon, Clash, Stitch, Spark, enemy intents and AI, win/lose | 3 weeks |
 | **M3 Card systems** ✅ | Effect/trigger/condition system, DeckManager (draw/discard/exhaust), 24 slice cards, card rewards, RelicData + hooks | 3 weeks |
-| M4 Roguelike systems | Quilt map generator and UI, node routing, Hearth/Trunk/Peddler/Curio, run victory/defeat, run save at nodes → **vertical slice playable** | 3 weeks |
-| M5 Content | 60+ cards, Mott and Hesper, Acts 2–3, 15+ enemies, 6 elites, 3 bosses, 30 relics, 20 events | 6 weeks |
+| **M4 Roguelike systems** ✅ | Quilt map generator and UI, node routing, Hearth/Trunk/Peddler/Curio, run victory/defeat, run save at nodes → **vertical slice playable** | 3 weeks |
+| M5 Content (in progress: Ink/Kindle done) | 60+ cards, Mott and Hesper, Acts 2–3, 15+ enemies, 6 elites, 3 bosses, 30 relics, 20 events | 6 weeks |
 | M6 Polish | Final art pipeline, VFX, music/SFX, juice, onboarding, accessibility pass | 4 weeks |
 | M7 Test & export | Device matrix, perf, save fuzzing, iOS/Android export, TestFlight | 2 weeks |

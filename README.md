@@ -1,11 +1,11 @@
-# Seamwild — Milestones 1–3: Foundation, Combat, Card Systems
+# Seamwild — Milestones 1–4 (+ part of 5): a full playable Act 1
 
 Godot 4.7.x · GDScript · Mobile renderer · landscape · no plugins.
 See `docs/GAME_DESIGN.md` for the game and `docs/ARCHITECTURE.md` for systems and the roadmap.
 
 ## Play the latest build
 - **Windows:** [Releases → latest](../../releases/tag/latest) → download `Seamwild-Windows.zip`, unzip, run `Seamwild.exe`. Rebuilt automatically on every push to `main`.
-- **iOS:** see *iOS builds* below.
+- **iPhone / iPad (sideload):** download `Seamwild-iOS-sideload.ipa` from the same release and install it with **[Sideloadly](https://sideloadly.io)** (Windows/Mac), **[AltStore](https://altstore.io)** or **SideStore**. They sign it with your own Apple ID as they install it. With a free Apple ID the app expires after 7 days; reinstall (or let AltStore refresh it) to keep playing. On iOS 16+ turn on *Settings → Privacy & Security → Developer Mode* the first time.
 
 ## Open & run in the editor
 1. Godot Project Manager → **Import** → choose `project.godot` in this folder → Import & Edit.
@@ -82,14 +82,39 @@ See `docs/GAME_DESIGN.md` for the game and `docs/ARCHITECTURE.md` for systems an
 - [ ] Reach floor 3 → after the fight, a relic choice appears before the card choice.
 - [ ] Play Bramble Fence on a lane → the lane label shows it; next turn it deals 2.
 
+## Milestone 4 — Roguelike systems (vertical slice complete)
+| Feature | Where |
+|---|---|
+| **Quilt Map**: 12 floors × 5 columns, 6 non-crossing paths, seeded per run. Row 1 fights, row 6 Trunks, row 11 Hearths, boss at the end; no elites before floor 5 | `scripts/map/quilt_map.gd`, `map_screen.gd`, `map_view.gd` |
+| Node types: Fight, **Snag** (elite, relic reward), **Hearth** (heal 30% or upgrade), **Trunk** (relic + Buttons), **Peddler** (5 cards, 2 relics, card removal), **Curio** (6 events), **Unraveler** (boss) | `scripts/ui/screens/*_screen.gd` |
+| 2 elites (Pincushion Ogre, Knotted Hag) and the boss **Grandmother Gloam** | `data/enemies/` |
+| Run victory and defeat screens; unlock checks | `run_end_screen.gd` |
+| Everything is seeded per node and saved: quitting never rerolls a shop, event or reward. Leaving a node shows **Resume** on the map | `RunManager.node_rng()` |
+
+## Milestone 5 (started) — Content
+- **Mott's Ink**: every spell adds 1 Ink (max 5); *Flourish N* cards spend Ink for big bonuses. 4 cards: Quill Storm, Inkblot Ward, Margin Note, Rewrite.
+- **Hesper's Kindle**: structures gain 1 Lumen each turn and unlock effects at 3 and 5 Lumen. 4 cards: Beacon Tower, Ember Lamp, Lamplight Vigil, Wick Trimmer.
+- Card rewards and shops only offer neutral cards and your own Wanderer's cards.
+- 38 cards (+38 upgraded), 9 relics, 6 events, 6 enemies.
+- Still to do for M5: Acts 2–3, more enemies and events, and growing the collection to 60+.
+
+### M4 test checklist
+- [ ] New Run → the map appears; only floor-1 nodes glow. Tap one → fight → win → back to the map with the next nodes glowing.
+- [ ] Hearth: Rest heals; Mend opens the deck and upgrades the card you pick.
+- [ ] Peddler: buy a card (Buttons go down, deck +1), remove a card (once per visit).
+- [ ] Curio: pick an option → outcome text → Continue.
+- [ ] Quit mid-node → Continue → map shows **Resume**.
+- [ ] Beat Grandmother Gloam → "The Unraveling Recedes" → main menu.
+
 ## Automated builds (GitHub Actions)
 Every push runs `.github/workflows/build.yml`:
 1. **check**: Godot 4.7.2 headless import + smoke test. Fails on any script error.
 2. **windows**: exports `Seamwild.exe` → artifact + the `latest` release.
-3. **ios**: exports the Xcode project (artifact `Seamwild-iOS-XcodeProject`). With signing secrets it also builds a signed `.ipa`, and with App Store Connect secrets it uploads to TestFlight.
+3. **ios**: exports the Xcode project and builds an **unsigned `.ipa` for sideloading**. With signing secrets it also builds a signed `.ipa`, and with App Store Connect secrets it uploads to TestFlight.
+4. **release**: publishes the Windows zip and the iOS `.ipa` to the `latest` release.
 
 ### iOS builds
-Apple only lets signed apps run on an iPhone, which requires an [Apple Developer Program](https://developer.apple.com/programs/) membership ($99/yr). Once you have one, add these repo secrets (Settings → Secrets and variables → Actions):
+The sideload `.ipa` above needs no setup. For TestFlight instead (no 7-day expiry, easy installs for friends) you need an [Apple Developer Program](https://developer.apple.com/programs/) membership ($99/yr). Once you have one, add these repo secrets (Settings → Secrets and variables → Actions):
 
 | Secret | What it is |
 |---|---|
