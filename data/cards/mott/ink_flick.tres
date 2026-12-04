@@ -12,6 +12,7 @@ terrain = 0
 condition = 0
 condition_terrain = 0
 lane_override = -1
+condition_value = 0
 
 [resource]
 script = ExtResource("1_main")
@@ -24,6 +25,7 @@ target = 2
 rules_text = "Deal 3 to the enemy in a lane (or the Foe)."
 flavor = ""
 collectible = false
+character_pool = &"mott"
 attack = 0
 health = 0
 affinity = 0

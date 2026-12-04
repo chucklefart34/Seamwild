@@ -29,6 +29,8 @@ var previous_card_type: int = -1
 var outcome: Outcome = Outcome.ONGOING
 
 var relics: Array[RelicData] = []
+## Mott's Ink (0..MAX_INK).
+var ink: int = 0
 var hand_size: int = 5
 var creatures_summoned: int = 0
 ## Cards added during combat (CREATE_CARD, relic structures). Keeps card accounting exact.

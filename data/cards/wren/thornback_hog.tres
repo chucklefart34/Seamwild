@@ -12,6 +12,7 @@ terrain = 0
 condition = 1
 condition_terrain = 1
 lane_override = -1
+condition_value = 0
 
 [resource]
 script = ExtResource("1_main")
@@ -24,6 +25,7 @@ target = 1
 rules_text = "Summon: if this lane is Meadow, gain 3 Stitch."
 flavor = "All prickle, no patience."
 collectible = true
+character_pool = &"wren"
 attack = 3
 health = 6
 affinity = 1

@@ -12,6 +12,7 @@ terrain = 0
 condition = 0
 condition_terrain = 0
 lane_override = -1
+condition_value = 0
 
 [sub_resource type="Resource" id="Effect_2"]
 script = ExtResource("2_effect_data")
@@ -22,6 +23,7 @@ terrain = 0
 condition = 0
 condition_terrain = 0
 lane_override = -1
+condition_value = 0
 
 [sub_resource type="Resource" id="Effect_3"]
 script = ExtResource("2_effect_data")
@@ -32,6 +34,7 @@ terrain = 0
 condition = 0
 condition_terrain = 0
 lane_override = -1
+condition_value = 0
 
 [resource]
 script = ExtResource("1_main")

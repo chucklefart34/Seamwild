@@ -218,7 +218,7 @@ func shop_stock() -> Dictionary:
 		return current_run.map_data["shop"]
 	var rng: RandomNumberGenerator = node_rng(current_node(), 3)
 	var cards: Array = []
-	var pool: Array[CardData] = DataRegistry.reward_pool()
+	var pool: Array[CardData] = DataRegistry.reward_pool(current_run.character_id)
 	for i: int in 5:
 		if pool.is_empty():
 			break
@@ -372,7 +372,7 @@ func remove_card_at(deck_index: int) -> void:
 
 
 func random_reward_card(rng: RandomNumberGenerator) -> CardData:
-	var pool: Array[CardData] = DataRegistry.reward_pool()
+	var pool: Array[CardData] = DataRegistry.reward_pool(current_run.character_id)
 	return pool[rng.randi_range(0, pool.size() - 1)] if not pool.is_empty() else null
 
 

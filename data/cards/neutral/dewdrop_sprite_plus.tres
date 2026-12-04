@@ -12,6 +12,7 @@ terrain = 0
 condition = 0
 condition_terrain = 0
 lane_override = -1
+condition_value = 0
 
 [resource]
 script = ExtResource("1_main")
@@ -24,6 +25,7 @@ target = 1
 rules_text = "Frost-born. Summon: draw 2."
 flavor = ""
 collectible = false
+character_pool = &""
 attack = 2
 health = 5
 affinity = 4

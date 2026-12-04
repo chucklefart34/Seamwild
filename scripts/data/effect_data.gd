@@ -14,6 +14,8 @@ enum Kind {
 	BUFF_HEALTH,  ## Permanently give +`amount` max HP (and heal that much).
 	CREATE_CARD,  ## Add `amount` copies of `card` to your hand.
 	PLACE_STRUCTURE,  ## Put structure `card` into your fixture slot of the lane.
+	GAIN_INK,     ## Mott: gain `amount` Ink (max 5).
+	SPEND_INK,    ## Mott: spend `amount` Ink.
 }
 
 enum Target {
@@ -34,6 +36,8 @@ enum Condition {
 	LANE_ENEMY_EMPTY,            ## Chosen lane has no enemy creature.
 	LANE_ALLY_EMPTY,             ## Chosen lane has no ally creature.
 	NO_ALLY_UNITS,               ## You control no creatures at all.
+	INK_AT_LEAST,                ## Mott: Ink >= condition_value ("Flourish").
+	LUMEN_AT_LEAST,              ## Hesper: this lane's structure has >= condition_value Lumen.
 }
 
 @export var kind: Kind = Kind.DAMAGE
@@ -42,6 +46,7 @@ enum Condition {
 @export var terrain: Terrain.Type = Terrain.Type.BARE
 @export var condition: Condition = Condition.NONE
 @export var condition_terrain: Terrain.Type = Terrain.Type.BARE
+@export var condition_value: int = 0
 ## Card used by CREATE_CARD and PLACE_STRUCTURE.
 @export var card: CardData
 ## If 0-2, the effect uses this lane instead of the chosen one (e.g. relics: "middle lane").

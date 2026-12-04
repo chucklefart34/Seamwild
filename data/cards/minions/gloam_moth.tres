@@ -13,6 +13,7 @@ target = 1
 rules_text = "Frost-born."
 flavor = ""
 collectible = false
+character_pool = &""
 attack = 4
 health = 8
 affinity = 4

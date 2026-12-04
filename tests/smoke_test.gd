@@ -111,10 +111,16 @@ func _check_combat() -> void:
 			_simulate(enemy, deck, wren, seed_value, starter_relics)
 			_simulate(enemy, big_deck, wren, seed_value + 100, every_relic)
 			_simulate(enemy, upgraded_deck, wren, seed_value + 200, every_relic)
-	# Every Wanderer's starter deck + starting relic must work too.
+	# Every Wanderer's starter deck + starting relic, and their full card pool, must work too.
 	for character: CharacterData in DataRegistry.characters():
-		_simulate(all_enemies[0], DataRegistry.cards_from_ids(character.starter_deck), character, 7,
-			DataRegistry.relics_from_ids([character.starting_relic_id]))
+		var relics: Array[RelicData] = DataRegistry.relics_from_ids([character.starting_relic_id])
+		var starter: Array[CardData] = DataRegistry.cards_from_ids(character.starter_deck)
+		var pool_deck: Array[CardData] = []
+		pool_deck.append_array(starter)
+		pool_deck.append_array(DataRegistry.reward_pool(character.id))
+		for enemy: EnemyData in all_enemies:
+			_simulate(enemy, starter, character, 7, relics)
+			_simulate(enemy, pool_deck, character, 8, relics)
 
 
 func _simulate(enemy: EnemyData, deck: Array[CardData], character: CharacterData, seed_value: int,
@@ -254,6 +260,26 @@ func _check_run_flow() -> void:
 	elif not bool(RunManager.last_result.get("victory", false)):
 		_fail("run flow: run did not end in victory")
 	print("run flow ok, node types visited: %s" % ", ".join(PackedStringArray(types_seen.keys())))
+	# Shop directly (the walk above may not pass a Peddler).
+	RunManager.start_new_run(wren, 779)
+	RunManager.current_run.gold = 999
+	var stock: Dictionary = RunManager.shop_stock()
+	if (stock["cards"] as Array).size() != 5 or (stock["relics"] as Array).is_empty():
+		_fail("shop stock incomplete")
+	var deck_size: int = RunManager.current_run.deck.size()
+	if not RunManager.shop_buy("cards", 0) or not RunManager.shop_buy("relics", 0):
+		_fail("shop purchase failed")
+	if RunManager.shop_buy("cards", 0):
+		_fail("bought a sold item twice")
+	if not RunManager.shop_remove_card(0) or RunManager.shop_remove_card(0):
+		_fail("card removal should work exactly once per shop")
+	if RunManager.current_run.deck.size() != deck_size:
+		_fail("deck size after buy + remove is wrong")
+	for item: Variant in stock["cards"]:
+		var card: CardData = DataRegistry.get_card(StringName(str((item as Dictionary)["id"])))
+		if card.character_pool != &"" and card.character_pool != &"wren":
+			_fail("shop offered another Wanderer's card: %s" % card.id)
+	RunManager.end_run(false)
 	# Every event option must apply cleanly.
 	RunManager.start_new_run(wren, 778)
 	RunManager.current_run.gold = 999

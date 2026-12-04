@@ -184,7 +184,12 @@ func _refresh_all() -> void:
 	for i: int in _lanes.size():
 		var lane: LaneState = s.lanes[i]
 		var view: LaneView = _lanes[i]
-		view.set_terrain(lane.terrain, lane.structure.display_name if lane.structure != null else "")
+		var structure_text: String = ""
+		if lane.structure != null:
+			structure_text = lane.structure.display_name
+			if s.mechanic == CharacterData.Mechanic.KINDLE:
+				structure_text += " (%d Lumen)" % lane.lumen
+		view.set_terrain(lane.terrain, structure_text)
 		var preview: Dictionary = controller.incoming_preview(i)
 		view.enemy_slot.show_unit(lane.enemy, controller.effective_attack(lane.enemy, i))
 		view.ally_slot.show_unit(lane.ally, controller.effective_attack(lane.ally, i),
@@ -194,6 +199,8 @@ func _refresh_all() -> void:
 		controller.intent_text() if not controller.is_over() else "")
 	_spark_label.text = "%d / %d" % [s.spark, s.max_spark]
 	_piles_label.text = "Draw %d  ·  Discard %d" % [s.deck.draw_pile.size(), s.deck.discard.size()]
+	if s.mechanic == CharacterData.Mechanic.INK:
+		_piles_label.text = "Ink %d / %d\n" % [s.ink, CombatController.MAX_INK] + _piles_label.text
 	_end_turn.disabled = _busy or controller.is_over()
 	_sync_hand()
 	_refresh_targets()
@@ -483,6 +490,11 @@ func _show_event(event: Dictionary) -> void:
 			FloatingText.spawn(_overlay, _anchor("lane", lane), str(event.get("name", "")), Palette.GOLD, 22)
 		"create":
 			FloatingText.spawn(_overlay, at, "+%d %s" % [amount, str(event.get("name", ""))], Palette.PARCHMENT, 22)
+		"ink":
+			if amount != 0:
+				FloatingText.spawn(_overlay, at + Vector2(0, 30), "%+d Ink" % amount, Palette.BOG.lightened(0.35), 22)
+		"lumen":
+			FloatingText.spawn(_overlay, _anchor("lane", lane), "Lumen %d" % amount, Palette.GOLD, 20)
 		"spark":
 			FloatingText.spawn(_overlay, at, "+%d Spark" % amount, Palette.GOLD, 24)
 		"terrain":
@@ -680,7 +692,7 @@ func _go_menu() -> void:
 
 
 func _pick_rewards(rng: RandomNumberGenerator, count: int) -> Array[CardData]:
-	var pool: Array[CardData] = DataRegistry.reward_pool()
+	var pool: Array[CardData] = DataRegistry.reward_pool(run.character_id)
 	var picks: Array[CardData] = []
 	while picks.size() < count and not pool.is_empty():
 		var index: int = rng.randi_range(0, pool.size() - 1)

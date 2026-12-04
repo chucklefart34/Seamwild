@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CardData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/card_data.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/data/effect_data.gd" id="2_effect_data"]
+
+[sub_resource type="Resource" id="Structure_1"]
+script = ExtResource("2_effect_data")
+kind = 1
+amount = 3
+target = 1
+terrain = 0
+condition = 0
+condition_terrain = 0
+lane_override = -1
+condition_value = 0
+
+[sub_resource type="Resource" id="Structure_2"]
+script = ExtResource("2_effect_data")
+kind = 4
+amount = 1
+target = 0
+terrain = 0
+condition = 7
+condition_terrain = 0
+lane_override = -1
+condition_value = 3
+
+[resource]
+script = ExtResource("1_main")
+id = &"lamplight_vigil"
+display_name = "Lamplight Vigil"
+card_type = 2
+rarity = 2
+cost = 2
+target = 6
+rules_text = "Start of turn: gain 3 Stitch. At 3+ Lumen, gain 1 Spark."
+flavor = ""
+collectible = true
+character_pool = &"hesper"
+attack = 0
+health = 0
+affinity = 0
+structure_effects = [SubResource("Structure_1"), SubResource("Structure_2")]
+upgraded_id = &"lamplight_vigil+"
+effects = []

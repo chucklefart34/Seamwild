@@ -12,6 +12,7 @@ terrain = 0
 condition = 0
 condition_terrain = 0
 lane_override = -1
+condition_value = 0
 
 [resource]
 script = ExtResource("1_main")

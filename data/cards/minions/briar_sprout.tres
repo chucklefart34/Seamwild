@@ -13,6 +13,7 @@ target = 1
 rules_text = "Meadow-born."
 flavor = ""
 collectible = false
+character_pool = &""
 attack = 2
 health = 7
 affinity = 1

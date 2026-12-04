@@ -13,6 +13,7 @@ target = 1
 rules_text = "Cinder-born. Fragile, fierce."
 flavor = "It eats sparks. It is always hungry."
 collectible = true
+character_pool = &""
 attack = 3
 health = 2
 affinity = 3

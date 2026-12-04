@@ -12,6 +12,7 @@ terrain = 4
 condition = 0
 condition_terrain = 0
 lane_override = -1
+condition_value = 0
 
 [sub_resource type="Resource" id="Effect_2"]
 script = ExtResource("2_effect_data")
@@ -22,6 +23,7 @@ terrain = 0
 condition = 0
 condition_terrain = 0
 lane_override = -1
+condition_value = 0
 
 [resource]
 script = ExtResource("1_main")
@@ -34,6 +36,7 @@ target = 6
 rules_text = "Turn a lane into Frost. Your creature there gains 5 Stitch."
 flavor = ""
 collectible = false
+character_pool = &""
 attack = 0
 health = 0
 affinity = 0

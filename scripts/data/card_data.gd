@@ -25,6 +25,8 @@ enum TargetRule {
 @export_multiline var flavor: String = ""
 ## False for starters and minions: they never appear as card rewards.
 @export var collectible: bool = true
+## Wanderer id whose rewards/shops can offer this card ("" = everyone).
+@export var character_pool: StringName = &""
 
 @export_group("Creature")
 @export var attack: int = 0

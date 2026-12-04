@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="CardData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/card_data.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/data/effect_data.gd" id="2_effect_data"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect_data")
+kind = 0
+amount = 9
+target = 0
+terrain = 0
+condition = 0
+condition_terrain = 0
+lane_override = -1
+condition_value = 0
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("2_effect_data")
+kind = 0
+amount = 11
+target = 0
+terrain = 0
+condition = 6
+condition_terrain = 0
+lane_override = -1
+condition_value = 3
+
+[sub_resource type="Resource" id="Effect_3"]
+script = ExtResource("2_effect_data")
+kind = 11
+amount = 3
+target = 0
+terrain = 0
+condition = 6
+condition_terrain = 0
+lane_override = -1
+condition_value = 3
+
+[resource]
+script = ExtResource("1_main")
+id = &"quill_storm+"
+display_name = "Quill Storm+"
+card_type = 1
+rarity = 1
+cost = 2
+target = 2
+rules_text = "Deal 9. Flourish 3: deal 11 more."
+flavor = ""
+collectible = false
+character_pool = &"mott"
+attack = 0
+health = 0
+affinity = 0
+structure_effects = []
+upgraded_id = &""
+effects = [SubResource("Effect_1"), SubResource("Effect_2"), SubResource("Effect_3")]

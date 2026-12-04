@@ -18,6 +18,7 @@ const HAND_SIZE: int = 5
 const HAND_LIMIT: int = 10
 const BASE_SPARK: int = 3
 const SUMMON_FIZZLE_STITCH: int = 5
+const MAX_INK: int = 5
 
 var state: CombatState
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -98,6 +99,9 @@ func start_player_turn() -> Array[Dictionary]:
 		var structure: CardData = state.lanes[i].structure
 		if structure == null or is_over():
 			continue
+		if state.mechanic == CharacterData.Mechanic.KINDLE:
+			state.lanes[i].lumen += 1
+			events.append(_ev("lumen", "lane", i, state.lanes[i].lumen))
 		events.append({"type": "structure", "side": "lane", "lane": i, "amount": 0, "name": structure.display_name})
 		for effect: EffectData in structure.get_structure_effects():
 			_apply_effect(effect, {"kind": "lane", "lane": i}, -1, events)
@@ -301,6 +305,10 @@ func play_card(hand_index: int, target: Dictionary) -> Array[Dictionary]:
 
 	if card.card_type == CardData.CardType.SPELL or card.card_type == CardData.CardType.TERRAIN:
 		state.deck.discard.append(card)
+	if card.card_type == CardData.CardType.SPELL and state.mechanic == CharacterData.Mechanic.INK \
+			and state.ink < MAX_INK:
+		state.ink += 1
+		events.append(_ev("ink", "hero", -1, 1))
 	state.previous_card_type = card.card_type
 
 	if summoned_lane >= 0 and not is_over():
@@ -416,6 +424,8 @@ func _condition_met(effect: EffectData, lane: int) -> bool:
 	var condition: int = effect.condition
 	if condition == EffectData.Condition.NONE:
 		return true
+	if condition == EffectData.Condition.INK_AT_LEAST:
+		return state.ink >= effect.condition_value
 	if condition == EffectData.Condition.NO_ALLY_UNITS:
 		for l: LaneState in state.lanes:
 			if l.ally != null:
@@ -431,6 +441,8 @@ func _condition_met(effect: EffectData, lane: int) -> bool:
 		return state.lanes[lane].enemy == null
 	if condition == EffectData.Condition.LANE_ALLY_EMPTY:
 		return state.lanes[lane].ally == null
+	if condition == EffectData.Condition.LUMEN_AT_LEAST:
+		return state.lanes[lane].structure != null and state.lanes[lane].lumen >= effect.condition_value
 	return false
 
 
@@ -452,6 +464,16 @@ func _apply_effect(effect: EffectData, target: Dictionary, summoned_lane: int,
 				state.cards_created += 1
 			events.append({"type": "create", "side": "hero", "lane": -1, "amount": effect.amount,
 				"name": effect.card.display_name})
+		return
+	if kind == EffectData.Kind.GAIN_INK:
+		var gained: int = mini(effect.amount, MAX_INK - state.ink)
+		state.ink += gained
+		events.append(_ev("ink", "hero", -1, gained))
+		return
+	if kind == EffectData.Kind.SPEND_INK:
+		var spent: int = mini(effect.amount, state.ink)
+		state.ink -= spent
+		events.append(_ev("ink", "hero", -1, -spent))
 		return
 	if kind == EffectData.Kind.PLACE_STRUCTURE:
 		if effect.card != null and lane >= 0 and lane < LANE_COUNT:
@@ -607,6 +629,7 @@ func _place_structure(card: CardData, lane: int, events: Array[Dictionary]) -> v
 	if old != null:
 		state.deck.discard.append(old)
 	state.lanes[lane].structure = card
+	state.lanes[lane].lumen = 0
 	events.append({"type": "structure_placed", "side": "lane", "lane": lane, "amount": 0, "name": card.display_name})
 
 

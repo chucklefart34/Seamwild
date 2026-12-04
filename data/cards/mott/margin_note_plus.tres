@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CardData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/card_data.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/data/effect_data.gd" id="2_effect_data"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect_data")
+kind = 3
+amount = 2
+target = 0
+terrain = 0
+condition = 0
+condition_terrain = 0
+lane_override = -1
+condition_value = 0
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("2_effect_data")
+kind = 10
+amount = 1
+target = 0
+terrain = 0
+condition = 0
+condition_terrain = 0
+lane_override = -1
+condition_value = 0
+
+[resource]
+script = ExtResource("1_main")
+id = &"margin_note+"
+display_name = "Margin Note+"
+card_type = 1
+rarity = 1
+cost = 0
+target = 0
+rules_text = "Draw 2. Gain 1 Ink."
+flavor = "Scribbled sideways, in a hurry."
+collectible = false
+character_pool = &"mott"
+attack = 0
+health = 0
+affinity = 0
+structure_effects = []
+upgraded_id = &""
+effects = [SubResource("Effect_1"), SubResource("Effect_2")]

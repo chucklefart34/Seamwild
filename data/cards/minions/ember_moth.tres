@@ -13,6 +13,7 @@ target = 1
 rules_text = "Cinder-born."
 flavor = ""
 collectible = false
+character_pool = &""
 attack = 4
 health = 5
 affinity = 3

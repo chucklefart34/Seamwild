@@ -51,12 +51,15 @@ static func all_cards() -> Array[CardData]:
 	return out
 
 
-## Cards that may be offered as rewards.
-static func reward_pool() -> Array[CardData]:
+## Cards that may be offered as rewards to `character_id` (&"" = every collectible card).
+static func reward_pool(character_id: StringName = &"") -> Array[CardData]:
 	var out: Array[CardData] = []
 	for card: CardData in all_cards():
-		if card.collectible and card.rarity != CardData.Rarity.MINION and card.rarity != CardData.Rarity.STARTER:
-			out.append(card)
+		if not card.collectible or card.rarity == CardData.Rarity.MINION or card.rarity == CardData.Rarity.STARTER:
+			continue
+		if character_id != &"" and card.character_pool != &"" and card.character_pool != character_id:
+			continue
+		out.append(card)
 	return out
 
 

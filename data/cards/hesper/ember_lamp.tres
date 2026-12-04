@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CardData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/card_data.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/data/effect_data.gd" id="2_effect_data"]
+
+[sub_resource type="Resource" id="Structure_1"]
+script = ExtResource("2_effect_data")
+kind = 0
+amount = 2
+target = 5
+terrain = 0
+condition = 0
+condition_terrain = 0
+lane_override = -1
+condition_value = 0
+
+[sub_resource type="Resource" id="Structure_2"]
+script = ExtResource("2_effect_data")
+kind = 0
+amount = 6
+target = 5
+terrain = 0
+condition = 7
+condition_terrain = 0
+lane_override = -1
+condition_value = 5
+
+[resource]
+script = ExtResource("1_main")
+id = &"ember_lamp"
+display_name = "Ember Lamp"
+card_type = 2
+rarity = 1
+cost = 1
+target = 6
+rules_text = "Start of turn: deal 2 to the enemy here (or the Foe). At 5+ Lumen, deal 6 more."
+flavor = ""
+collectible = true
+character_pool = &"hesper"
+attack = 0
+health = 0
+affinity = 0
+structure_effects = [SubResource("Structure_1"), SubResource("Structure_2")]
+upgraded_id = &"ember_lamp+"
+effects = []

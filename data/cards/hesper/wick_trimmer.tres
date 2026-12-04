@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="CardData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/card_data.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/data/effect_data.gd" id="2_effect_data"]
+[ext_resource type="Resource" path="res://data/cards/hesper/lantern_post.tres" id="3_lantern_post"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect_data")
+kind = 9
+amount = 0
+target = 0
+terrain = 0
+condition = 0
+condition_terrain = 0
+lane_override = -1
+condition_value = 0
+card = ExtResource("3_lantern_post")
+
+[resource]
+script = ExtResource("1_main")
+id = &"wick_trimmer"
+display_name = "Wick Trimmer"
+card_type = 0
+rarity = 1
+cost = 1
+target = 1
+rules_text = "Summon: place a Lantern Post in this lane."
+flavor = ""
+collectible = true
+character_pool = &"hesper"
+attack = 1
+health = 5
+affinity = 0
+structure_effects = []
+upgraded_id = &"wick_trimmer+"
+effects = [SubResource("Effect_1")]

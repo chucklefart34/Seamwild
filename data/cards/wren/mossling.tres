@@ -13,6 +13,7 @@ target = 1
 rules_text = "Meadow-born."
 flavor = "A small, damp optimist."
 collectible = false
+character_pool = &"wren"
 attack = 2
 health = 4
 affinity = 1

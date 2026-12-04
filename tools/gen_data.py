@@ -9,9 +9,9 @@ import copy, os, sys
 
 ROOT = sys.argv[1] if len(sys.argv) > 1 else "."
 K = dict(DAMAGE=0, STITCH=1, HEAL=2, DRAW=3, GAIN_SPARK=4, SET_TERRAIN=5, BUFF_ATTACK=6, BUFF_HEALTH=7,
-         CREATE_CARD=8, PLACE_STRUCTURE=9)
+         CREATE_CARD=8, PLACE_STRUCTURE=9, GAIN_INK=10, SPEND_INK=11)
 T = dict(CHOSEN=0, HERO=1, FOE=2, ALL_ENEMY=3, ALL_ALLY=4, LANE_ENEMY=5, LANE_ALLY=6, SELF=7)
-C = dict(NONE=0, TERRAIN=1, FOLLOWUP=2, ENEMY_EMPTY=3, ALLY_EMPTY=4, NO_ALLIES=5)
+C = dict(NONE=0, TERRAIN=1, FOLLOWUP=2, ENEMY_EMPTY=3, ALLY_EMPTY=4, NO_ALLIES=5, INK=6, LUMEN=7)
 TER = dict(BARE=0, MEADOW=1, BOG=2, CINDER=3, FROST=4)
 CT = dict(CREATURE=0, SPELL=1, STRUCTURE=2, TERRAIN=3)
 R = dict(STARTER=0, COMMON=1, UNCOMMON=2, RARE=3, MINION=4)
@@ -28,9 +28,10 @@ def q(s):
     return '"' + s.replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\n') + '"'
 
 
-def eff(kind, amount=0, target='CHOSEN', terrain='BARE', cond='NONE', cond_terrain='BARE', card=None, lane=-1):
+def eff(kind, amount=0, target='CHOSEN', terrain='BARE', cond='NONE', cond_terrain='BARE', card=None, lane=-1, value=0):
     return dict(kind=K[kind], amount=amount, target=T[target], terrain=TER[terrain],
-                condition=C[cond], condition_terrain=TER[cond_terrain], card=card, lane_override=lane)
+                condition=C[cond], condition_terrain=TER[cond_terrain], card=card, lane_override=lane,
+                condition_value=value)
 
 
 class Writer:
@@ -52,7 +53,7 @@ class Writer:
         script = self.ext_id("Script", "res://scripts/data/effect_data.gd")
         sid = f"{prefix}_{len(self.subs) + 1}"
         body = [f'[sub_resource type="Resource" id="{sid}"]', f'script = ExtResource("{script}")']
-        for k in ("kind", "amount", "target", "terrain", "condition", "condition_terrain", "lane_override"):
+        for k in ("kind", "amount", "target", "terrain", "condition", "condition_terrain", "lane_override", "condition_value"):
             body.append(f"{k} = {e[k]}")
         if e.get("card"):
             body.append(f'card = ExtResource("{self.ext_id("Resource", CARD_PATHS[e["card"]])}")')
@@ -134,6 +135,7 @@ def write_card(d):
              f'rarity = {R[d["rarity"]]}', f'cost = {d["cost"]}', f'target = {TR[d["target"]]}',
              f'rules_text = {q(render_text(d))}', f'flavor = {q(d["flavor"])}',
              f'collectible = {"true" if d["collectible"] else "false"}',
+             f'character_pool = &"{d["folder"] if d["folder"] in ("wren", "mott", "hesper") else ""}"',
              f'attack = {d["atk"]}', f'health = {d["hp"]}', f'affinity = {TER[d["aff"]]}',
              'structure_effects = [' + ", ".join(structure) + ']',
              f'upgraded_id = &"{d["id"] + "+" if d["upgradable"] else ""}"',
@@ -216,6 +218,34 @@ card(MO, "ink_flick", "Ink Flick", "SPELL", "STARTER", 0, "ENEMY_LANE",
      "Deal {e0} to the enemy in a lane (or the Foe).", "", effects=[eff("DAMAGE", 3)], collectible=False)
 card(MO, "quick_margin", "Quick Margin", "SPELL", "STARTER", 1, "NONE",
      "Draw {e0}. Gain {e1} Spark.", "", effects=[eff("DRAW", 1), eff("GAIN_SPARK", 1)], collectible=False)
+
+# Mott: Ink (each spell adds 1 Ink, max 5). Flourish = spend Ink for a bonus.
+card(MO, "quill_storm", "Quill Storm", "SPELL", "COMMON", 2, "ENEMY_LANE",
+     "Deal {e0}. Flourish 3: deal {e1} more.", "",
+     effects=[eff("DAMAGE", 6), eff("DAMAGE", 8, cond="INK", value=3), eff("SPEND_INK", 3, cond="INK", value=3)])
+card(MO, "inkblot_ward", "Inkblot Ward", "SPELL", "COMMON", 1, "ALLY_OR_HERO",
+     "Give {e0} Stitch. Flourish 2: draw {e1}.", "",
+     effects=[eff("STITCH", 5), eff("DRAW", 2, cond="INK", value=2), eff("SPEND_INK", 2, cond="INK", value=2)])
+card(MO, "margin_note", "Margin Note", "SPELL", "COMMON", 0, "NONE",
+     "Draw {e0}. Gain {e1} Ink.", "Scribbled sideways, in a hurry.",
+     effects=[eff("DRAW", 1), eff("GAIN_INK", 1)], upgrade=dict(text="Draw 2. Gain 1 Ink."))
+card(MO, "rewrite", "Rewrite", "SPELL", "UNCOMMON", 1, "NONE",
+     "Flourish 4: deal {e0} to every enemy creature and gain {e1} Spark.", "",
+     effects=[eff("DAMAGE", 7, "ALL_ENEMY", cond="INK", value=4), eff("GAIN_SPARK", 2, cond="INK", value=4),
+              eff("SPEND_INK", 4, cond="INK", value=4)])
+# Hesper: Kindle (structures gain 1 Lumen each turn).
+card(H, "beacon_tower", "Beacon Tower", "STRUCTURE", "COMMON", 2, "ANY_LANE",
+     "Start of turn: your creature here gains {s0} Stitch. At 3+ Lumen, also deal {s1} to the enemy here.", "",
+     structure=[eff("STITCH", 2, "LANE_ALLY"), eff("DAMAGE", 5, "LANE_ENEMY", cond="LUMEN", value=3)])
+card(H, "ember_lamp", "Ember Lamp", "STRUCTURE", "COMMON", 1, "ANY_LANE",
+     "Start of turn: deal {s0} to the enemy here (or the Foe). At 5+ Lumen, deal {s1} more.", "",
+     structure=[eff("DAMAGE", 2, "LANE_ENEMY"), eff("DAMAGE", 6, "LANE_ENEMY", cond="LUMEN", value=5)])
+card(H, "lamplight_vigil", "Lamplight Vigil", "STRUCTURE", "UNCOMMON", 2, "ANY_LANE",
+     "Start of turn: gain {s0} Stitch. At 3+ Lumen, gain {s1} Spark.", "",
+     structure=[eff("STITCH", 3, "HERO"), eff("GAIN_SPARK", 1, cond="LUMEN", value=3)])
+card(H, "wick_trimmer", "Wick Trimmer", "CREATURE", "COMMON", 1, "EMPTY_ALLY",
+     "Summon: place a Lantern Post in this lane.", "", atk=1, hp=5,
+     effects=[eff("PLACE_STRUCTURE", card="lantern_post")])
 
 # Minions (not upgradable)
 card(MI, "thimble_gnat", "Thimble Gnat", "CREATURE", "MINION", 0, "EMPTY_ALLY", "", atk=3, hp=5, collectible=False)

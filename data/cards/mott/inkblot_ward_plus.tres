@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="CardData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/card_data.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/data/effect_data.gd" id="2_effect_data"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect_data")
+kind = 1
+amount = 8
+target = 0
+terrain = 0
+condition = 0
+condition_terrain = 0
+lane_override = -1
+condition_value = 0
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("2_effect_data")
+kind = 3
+amount = 3
+target = 0
+terrain = 0
+condition = 6
+condition_terrain = 0
+lane_override = -1
+condition_value = 2
+
+[sub_resource type="Resource" id="Effect_3"]
+script = ExtResource("2_effect_data")
+kind = 11
+amount = 2
+target = 0
+terrain = 0
+condition = 6
+condition_terrain = 0
+lane_override = -1
+condition_value = 2
+
+[resource]
+script = ExtResource("1_main")
+id = &"inkblot_ward+"
+display_name = "Inkblot Ward+"
+card_type = 1
+rarity = 1
+cost = 1
+target = 3
+rules_text = "Give 8 Stitch. Flourish 2: draw 3."
+flavor = ""
+collectible = false
+character_pool = &"mott"
+attack = 0
+health = 0
+affinity = 0
+structure_effects = []
+upgraded_id = &""
+effects = [SubResource("Effect_1"), SubResource("Effect_2"), SubResource("Effect_3")]

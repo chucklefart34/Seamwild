@@ -13,6 +13,7 @@ target = 1
 rules_text = ""
 flavor = ""
 collectible = false
+character_pool = &""
 attack = 3
 health = 5
 affinity = 0
