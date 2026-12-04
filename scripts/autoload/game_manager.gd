@@ -167,6 +167,6 @@ func _build_fade_layer() -> void:
 	add_child(_fade_layer)
 	_fade_rect = ColorRect.new()
 	_fade_rect.color = Color(Palette.NIGHT_DEEP, 0.0)
-	_fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fade_layer.add_child(_fade_rect)

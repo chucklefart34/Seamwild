@@ -49,6 +49,34 @@ jobs:
             exit 1
           fi
 
+  # ---------------------------------------------------------------- screenshots of every screen
+  screenshots:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download Godot
+        run: |
+          V="${GODOT_VERSION}-${GODOT_STATUS}"
+          curl -fsSL -o "$RUNNER_TEMP/godot.zip" \
+            "https://github.com/godotengine/godot/releases/download/${V}/Godot_v${V}_linux.x86_64.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/Godot_v${V}_linux.x86_64" "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot"
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri mesa-utils > /dev/null
+      - name: Capture screens
+        run: |
+          "$RUNNER_TEMP/godot" --headless --path . --import
+          mkdir -p screens
+          SCREEN_DIR="$PWD/screens" LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1920x1200x24" \
+            "$RUNNER_TEMP/godot" --path . --rendering-driver opengl3 res://tests/screenshot_tour.tscn 2>&1 | tail -n 60
+          ls screens | head -50
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Seamwild-screenshots
+          path: screens/
+
   # ---------------------------------------------------------------- Windows build
   windows:
     needs: check

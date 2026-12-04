@@ -6,7 +6,7 @@ extends Control
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	EventBus.back_requested.connect(_on_back_requested)
 	_build()
 
