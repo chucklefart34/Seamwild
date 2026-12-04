@@ -53,7 +53,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 	var dim: ColorRect = ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.78)
+	dim.color = Color(Palette.NIGHT_DEEP, 0.96)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dim)

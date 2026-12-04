@@ -38,7 +38,9 @@ func _draw() -> void:
 	var base: Color = accent.darkened(0.55) if locked else accent.darkened(0.15)
 
 	draw_circle(center, radius, base)
-	if portrait != null and not locked:
+	if locked:
+		pass  # the padlock is drawn below
+	elif portrait != null:
 		var rect: Rect2 = Rect2(center - Vector2(radius, radius) * 0.85, Vector2(radius, radius) * 1.7)
 		draw_texture_rect(portrait, rect, false)
 	else:

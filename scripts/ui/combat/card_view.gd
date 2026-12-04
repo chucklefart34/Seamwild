@@ -106,9 +106,14 @@ func _draw() -> void:
 	body.anti_aliasing = true
 	body.draw(get_canvas_item(), rect.grow(-8))
 
-	# Name.
-	draw_string(font, Vector2(42, 30), card.display_name, HORIZONTAL_ALIGNMENT_LEFT,
-		CARD_SIZE.x - 50, 17, Palette.INK)
+	# Name (shrinks to fit long names).
+	var name_width: float = CARD_SIZE.x - 50.0
+	var name_size: int = 17
+	while name_size > 11 and font.get_string_size(card.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			name_size).x > name_width:
+		name_size -= 1
+	draw_string(font, Vector2(42, 30), card.display_name, HORIZONTAL_ALIGNMENT_LEFT, name_width, name_size,
+		Palette.INK)
 
 	# Art window with stitched border.
 	var art_rect: Rect2 = Rect2(14, 40, CARD_SIZE.x - 28, 76)
@@ -127,8 +132,7 @@ func _draw() -> void:
 		Color(Palette.INK, 0.65))
 
 	# Rules text.
-	var text_bottom_pad: float = 38.0 if card.is_creature() else 12.0
-	var max_lines: int = int((CARD_SIZE.y - 142.0 - text_bottom_pad) / 17.0)
+	var max_lines: int = int((CARD_SIZE.y - 154.0) / 17.0)
 	draw_multiline_string(font, Vector2(14, 156), card.rules_text, HORIZONTAL_ALIGNMENT_LEFT,
 		CARD_SIZE.x - 28, 14, maxi(1, max_lines), Palette.INK)
 
@@ -138,10 +142,11 @@ func _draw() -> void:
 	draw_circle(cost_center, 16, Palette.GOLD if playable else Palette.BARE)
 	_draw_centered(font, str(card.cost), cost_center, 20, Palette.INK)
 
-	# Creature stats.
+	# Creature stats sit on the bottom corners of the art window, leaving the text box free.
 	if card.is_creature():
-		_draw_badge(font, Vector2(26, CARD_SIZE.y - 24), str(card.attack), Palette.THREAD_RED)
-		_draw_badge(font, Vector2(CARD_SIZE.x - 26, CARD_SIZE.y - 24), str(card.health), Palette.MEADOW.darkened(0.2))
+		_draw_badge(font, Vector2(art_rect.position.x + 4, art_rect.end.y - 2), str(card.attack), Palette.THREAD_RED)
+		_draw_badge(font, Vector2(art_rect.end.x - 4, art_rect.end.y - 2), str(card.health),
+			Palette.MEADOW.darkened(0.2))
 
 	if not playable:
 		var dim: StyleBoxFlat = StyleBoxFlat.new()

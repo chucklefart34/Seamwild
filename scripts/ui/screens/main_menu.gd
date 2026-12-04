@@ -67,7 +67,7 @@ func _build() -> void:
 	var stats: Label = make_label(_stats_text(), &"CaptionLabel")
 	stats.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	footer.add_child(stats)
-	var version: Label = make_label("v%s · Milestone 1" % ProjectSettings.get_setting(
+	var version: Label = make_label("v%s" % ProjectSettings.get_setting(
 		"application/config/version", "0.0.0"), &"CaptionLabel")
 	footer.add_child(version)
 

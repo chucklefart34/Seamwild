@@ -11,7 +11,12 @@ func _rebuild() -> void:
 	refresh_status()
 	var stock: Dictionary = RunManager.shop_stock()
 	content.add_theme_constant_override("separation", 10)
-	add_title("The Peddler's Wagon")
+	var header: HBoxContainer = HBoxContainer.new()
+	content.add_child(header)
+	var title: Label = make_label("The Peddler's Wagon", &"HeaderLabel")
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(title)
+	header.add_child(make_button("Leave", &"PrimaryButton", finish_and_leave, 200))
 
 	var cards_row: HBoxContainer = add_row()
 	var cards: Array = stock.get("cards", [])
@@ -39,22 +44,27 @@ func _rebuild() -> void:
 		var relic: RelicData = DataRegistry.get_relic(StringName(str(item["id"])))
 		if relic == null:
 			continue
-		var label: String = "%s — %s\n%s" % [relic.display_name,
+		var label: String = "%s  ·  %s\n%s" % [relic.display_name,
 			"Sold" if bool(item["sold"]) else "%d Buttons" % int(item["price"]), relic.description]
-		var button: Button = make_button(label, &"", _on_buy.bind("relics", i), 300)
-		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		button.custom_minimum_size.y = 110
+		var button: Button = _tile(label, _on_buy.bind("relics", i))
 		button.disabled = bool(item["sold"]) or run.gold < int(item["price"])
 		services.add_child(button)
 	var remove_label: String = "Remove a card\n%s" % ("Done" if bool(stock["removal_used"])
 		else "%d Buttons" % int(stock["removal_price"]))
-	var remove: Button = make_button(remove_label, &"", _on_remove, 240)
-	remove.custom_minimum_size.y = 110
+	var remove: Button = _tile(remove_label, _on_remove)
+	remove.custom_minimum_size.x = 220
 	remove.disabled = bool(stock["removal_used"]) or run.gold < int(stock["removal_price"]) or run.deck.size() <= 1
 	services.add_child(remove)
 
-	var leave_row: HBoxContainer = add_row()
-	leave_row.add_child(make_button("Leave", &"PrimaryButton", finish_and_leave, 260))
+
+
+## Compact shop tile: smaller text so long relic descriptions fit in two or three lines.
+func _tile(text: String, on_pressed: Callable) -> Button:
+	var button: Button = make_button(text, &"", on_pressed, 330)
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	button.add_theme_font_size_override("font_size", roundi(UITheme.BASE_FONT_SIZE * 0.68 * SettingsManager.get_float("text_scale")))
+	button.custom_minimum_size.y = 96
+	return button
 
 
 func _on_buy(list_name: String, index: int) -> void:
