@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/character_data.gd" id="1_char"]
+
+[resource]
+script = ExtResource("1_char")
+id = &"mott"
+display_name = "Mott Inkwhistle"
+title = "The Margin Witch"
+sort_order = 1
+description = "A scribbling trickster who lives in the margins of the quilt and rewrites what happens next."
+playstyle = "Arcane Trickster"
+mechanic = 2
+mechanic_name = "Ink"
+mechanic_text = "Each spell adds 1 Ink (max 5). Flourish cards spend Ink for bonuses; Echo cards repeat as your 3rd spell in a turn."
+max_hp = 72
+starting_gold = 99
+starter_deck = Array[StringName]([&"snip", &"snip", &"snip", &"snip", &"patch_up", &"patch_up", &"patch_up", &"patch_up", &"ink_flick", &"quick_margin"])
+starting_relic_id = &"leaky_quill"
+starting_relic_name = "Leaky Quill"
+starting_relic_text = "Your 3rd spell each turn refunds 1 Spark."
+unlocked_by_default = false
+unlock_type = 1
+unlock_value = 6
+unlock_hint = "Reach floor 6 with any Wanderer."
+accent_color = Color(0.541, 0.435, 0.702, 1)

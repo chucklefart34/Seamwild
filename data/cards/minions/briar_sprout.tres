@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CardData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/card_data.gd" id="1_card"]
+
+[resource]
+script = ExtResource("1_card")
+id = &"briar_sprout"
+display_name = "Briar Sprout"
+card_type = 0
+rarity = 4
+cost = 0
+target = 1
+rules_text = "Meadow-born."
+flavor = ""
+collectible = false
+attack = 1
+health = 5
+affinity = 1
+effects = []

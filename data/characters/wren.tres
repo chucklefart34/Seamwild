@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/character_data.gd" id="1_char"]
+
+[resource]
+script = ExtResource("1_char")
+id = &"wren"
+display_name = "Wren Brambleheart"
+title = "The Hedge-Caller"
+sort_order = 0
+description = "A hedge-witch who hears creatures humming inside the seams and coaxes them out."
+playstyle = "Wild Summoner"
+mechanic = 1
+mechanic_name = "Rooted"
+mechanic_text = "A creature that starts your turn on terrain matching its affinity permanently gains +1/+1."
+max_hp = 72
+starting_gold = 99
+starter_deck = Array[StringName]([&"snip", &"snip", &"snip", &"snip", &"patch_up", &"patch_up", &"patch_up", &"mossling", &"mossling", &"seed_scatter"])
+starting_relic_id = &"acorn_locket"
+starting_relic_name = "Acorn Locket"
+starting_relic_text = "The first creature you summon each combat gains 3 Stitch and is Rooted immediately."
+unlocked_by_default = true
+unlock_type = 0
+unlock_value = 0
+unlock_hint = ""
+accent_color = Color(0.435, 0.682, 0.357, 1)

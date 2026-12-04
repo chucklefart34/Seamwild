@@ -1,0 +1,232 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: "4.7.2"
+  GODOT_STATUS: "stable"
+
+jobs:
+  # ---------------------------------------------------------------- compile check + smoke test
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download Godot
+        run: |
+          V="${GODOT_VERSION}-${GODOT_STATUS}"
+          curl -fsSL -o "$RUNNER_TEMP/godot.zip" \
+            "https://github.com/godotengine/godot/releases/download/${V}/Godot_v${V}_linux.x86_64.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/Godot_v${V}_linux.x86_64" "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot"
+          "$RUNNER_TEMP/godot" --version
+
+      - name: Import project
+        run: |
+          set -o pipefail
+          "$RUNNER_TEMP/godot" --headless --path . --import 2>&1 | tee import.log
+
+      - name: Smoke test
+        run: |
+          set -o pipefail
+          "$RUNNER_TEMP/godot" --headless --path . res://tests/smoke_test.tscn 2>&1 | tee smoke.log
+
+      - name: Fail on script errors in logs
+        if: always()
+        run: |
+          if grep -nE "SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|Invalid call|Invalid access" import.log smoke.log; then
+            echo "::error::Godot reported script errors (see lines above)"
+            exit 1
+          fi
+
+  # ---------------------------------------------------------------- Windows build
+  windows:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot + export templates
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot-bin
+            ~/.local/share/godot/export_templates
+          key: godot-linux-${{ env.GODOT_VERSION }}-${{ env.GODOT_STATUS }}
+
+      - name: Download Godot + export templates
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          V="${GODOT_VERSION}-${GODOT_STATUS}"
+          mkdir -p ~/godot-bin
+          curl -fsSL -o "$RUNNER_TEMP/godot.zip" \
+            "https://github.com/godotengine/godot/releases/download/${V}/Godot_v${V}_linux.x86_64.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/Godot_v${V}_linux.x86_64" ~/godot-bin/godot
+          chmod +x ~/godot-bin/godot
+          curl -fsSL -o "$RUNNER_TEMP/templates.tpz" \
+            "https://github.com/godotengine/godot/releases/download/${V}/Godot_v${V}_export_templates.tpz"
+          unzip -q "$RUNNER_TEMP/templates.tpz" -d "$RUNNER_TEMP/tpl"
+          T=~/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_STATUS}
+          mkdir -p "$T"
+          mv "$RUNNER_TEMP"/tpl/templates/* "$T"/
+
+      - name: Export Windows
+        run: |
+          ~/godot-bin/godot --headless --path . --import
+          mkdir -p build/windows
+          ~/godot-bin/godot --headless --path . --export-release "Windows Desktop" build/windows/Seamwild.exe
+          ls -la build/windows
+          test -f build/windows/Seamwild.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Seamwild-Windows
+          path: build/windows/
+
+      - name: Publish to the "latest" pre-release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd build/windows && zip -qr ../../Seamwild-Windows.zip . && cd ../..
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest Seamwild-Windows.zip --prerelease \
+            --title "Latest build (${GITHUB_SHA::7})" \
+            --notes "Automatic build of main @ ${GITHUB_SHA::7}. Windows: download, unzip, run Seamwild.exe."
+
+  # ---------------------------------------------------------------- iOS build
+  # Always produces the Xcode project. If the signing secrets below are set, it also builds a
+  # signed .ipa and (with App Store Connect API secrets) uploads it to TestFlight.
+  #   IOS_TEAM_ID, IOS_P12_BASE64, IOS_P12_PASSWORD, IOS_PROFILE_BASE64
+  #   (optional TestFlight) ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8_BASE64
+  ios:
+    needs: check
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env:
+      IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+      IOS_P12_BASE64: ${{ secrets.IOS_P12_BASE64 }}
+      IOS_P12_PASSWORD: ${{ secrets.IOS_P12_PASSWORD }}
+      IOS_PROFILE_BASE64: ${{ secrets.IOS_PROFILE_BASE64 }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot + export templates
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot-bin
+            ~/Library/Application Support/Godot/export_templates
+          key: godot-macos-${{ env.GODOT_VERSION }}-${{ env.GODOT_STATUS }}
+
+      - name: Download Godot + export templates
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          V="${GODOT_VERSION}-${GODOT_STATUS}"
+          mkdir -p ~/godot-bin
+          curl -fsSL -o "$RUNNER_TEMP/godot.zip" \
+            "https://github.com/godotengine/godot/releases/download/${V}/Godot_v${V}_macos.universal.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d ~/godot-bin
+          curl -fsSL -o "$RUNNER_TEMP/templates.tpz" \
+            "https://github.com/godotengine/godot/releases/download/${V}/Godot_v${V}_export_templates.tpz"
+          unzip -q "$RUNNER_TEMP/templates.tpz" -d "$RUNNER_TEMP/tpl"
+          T="$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.${GODOT_STATUS}"
+          mkdir -p "$T"
+          mv "$RUNNER_TEMP"/tpl/templates/* "$T"/
+
+      - name: Export Xcode project
+        run: |
+          GODOT=~/godot-bin/Godot.app/Contents/MacOS/Godot
+          if [ -n "$IOS_TEAM_ID" ]; then
+            sed -i '' "s/application\/app_store_team_id=\"ABCDE12345\"/application\/app_store_team_id=\"$IOS_TEAM_ID\"/" export_presets.cfg
+          fi
+          # TestFlight needs a unique, increasing build number.
+          sed -i '' "s/application\/version=\"2\"/application\/version=\"$GITHUB_RUN_NUMBER\"/" export_presets.cfg
+          "$GODOT" --headless --path . --import
+          mkdir -p build/ios
+          "$GODOT" --headless --path . --export-release "iOS" build/ios/Seamwild.ipa
+          ls -la build/ios
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Seamwild-iOS-XcodeProject
+          path: build/ios/
+
+      - name: Build signed IPA
+        if: env.IOS_P12_BASE64 != '' && env.IOS_PROFILE_BASE64 != '' && env.IOS_TEAM_ID != ''
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/build.keychain-db"
+          KC_PASS="$(uuidgen)"
+          echo "$IOS_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          echo "$IOS_PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/profile.mobileprovision"
+          security create-keychain -p "$KC_PASS" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KC_PASS" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/cert.p12" -P "$IOS_P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KC_PASS" "$KEYCHAIN"
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+
+          security cms -D -i "$RUNNER_TEMP/profile.mobileprovision" > "$RUNNER_TEMP/profile.plist"
+          UUID=$(/usr/libexec/PlistBuddy -c "Print UUID" "$RUNNER_TEMP/profile.plist")
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          cp "$RUNNER_TEMP/profile.mobileprovision" ~/Library/MobileDevice/Provisioning\ Profiles/"$UUID".mobileprovision
+          METHOD="app-store"
+          if /usr/libexec/PlistBuddy -c "Print ProvisionedDevices" "$RUNNER_TEMP/profile.plist" >/dev/null 2>&1; then
+            METHOD="ad-hoc"
+          fi
+          echo "Profile $UUID, export method $METHOD"
+
+          PROJ=$(ls -d build/ios/*.xcodeproj | head -1)
+          SCHEME=$(basename "$PROJ" .xcodeproj)
+          xcodebuild -project "$PROJ" -list
+          xcodebuild -project "$PROJ" -scheme "$SCHEME" -configuration Release \
+            -archivePath build/ios/Seamwild.xcarchive -destination 'generic/platform=iOS' archive \
+            DEVELOPMENT_TEAM="$IOS_TEAM_ID" CODE_SIGN_STYLE=Manual \
+            PROVISIONING_PROFILE_SPECIFIER="$UUID" CODE_SIGN_IDENTITY="Apple Distribution"
+
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>$METHOD</string>
+            <key>teamID</key><string>$IOS_TEAM_ID</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>provisioningProfiles</key><dict>
+              <key>com.chucklefart34.seamwild</key><string>$UUID</string>
+            </dict>
+          </dict></plist>
+          EOF
+          xcodebuild -exportArchive -archivePath build/ios/Seamwild.xcarchive \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath build/ios/ipa
+          ls -la build/ios/ipa
+
+      - uses: actions/upload-artifact@v4
+        if: env.IOS_P12_BASE64 != '' && env.IOS_PROFILE_BASE64 != '' && env.IOS_TEAM_ID != ''
+        with:
+          name: Seamwild-iOS-ipa
+          path: build/ios/ipa/
+
+      - name: Upload to TestFlight
+        if: github.event_name == 'push' && env.IOS_P12_BASE64 != '' && env.ASC_KEY_ID != '' && env.ASC_ISSUER_ID != '' && env.ASC_KEY_P8_BASE64 != ''
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          echo "$ASC_KEY_P8_BASE64" | base64 --decode > ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
+          xcrun altool --upload-app -f build/ios/ipa/*.ipa -t ios \
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"

@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="CardData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/card_data.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/data/effect_data.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+kind = 3
+amount = 1
+target = 0
+terrain = 0
+condition = 0
+condition_terrain = 0
+
+[resource]
+script = ExtResource("1_card")
+id = &"dewdrop_sprite"
+display_name = "Dewdrop Sprite"
+card_type = 0
+rarity = 1
+cost = 1
+target = 1
+rules_text = "Frost-born. Summon: draw 1."
+flavor = ""
+collectible = true
+attack = 1
+health = 3
+affinity = 4
+effects = [SubResource("Effect_1")]

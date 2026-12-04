@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/character_data.gd" id="1_char"]
+
+[resource]
+script = ExtResource("1_char")
+id = &"hesper"
+display_name = "Hesper Lockwood"
+title = "The Lamplighter"
+sort_order = 2
+description = "Keeper of the old lanterns that hold the patches' edges steady through the night."
+playstyle = "Relic Warden"
+mechanic = 3
+mechanic_name = "Kindle"
+mechanic_text = "Structures gain 1 Lumen each turn and grow stronger at 3 and 5 Lumen."
+max_hp = 72
+starting_gold = 99
+starter_deck = Array[StringName]([&"snip", &"snip", &"snip", &"snip", &"patch_up", &"patch_up", &"patch_up", &"patch_up", &"lantern_post", &"chalk_line"])
+starting_relic_id = &"everlamp"
+starting_relic_name = "Everlamp"
+starting_relic_text = "Each combat begins with a Lantern Post in the middle lane."
+unlocked_by_default = false
+unlock_type = 2
+unlock_value = 1
+unlock_hint = "Win a run with any Wanderer."
+accent_color = Color(0.937, 0.541, 0.235, 1)

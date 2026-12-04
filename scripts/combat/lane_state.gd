@@ -1,0 +1,11 @@
+class_name LaneState
+extends RefCounted
+## One battlefield lane: its terrain and the creature on each side (null when empty).
+
+var terrain: int = Terrain.Type.BARE
+var ally: UnitState = null
+var enemy: UnitState = null
+
+
+func unit_on(side: String) -> UnitState:
+	return ally if side == "ally" else enemy
