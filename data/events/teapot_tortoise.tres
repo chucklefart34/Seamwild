@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="EventData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/event_data.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/data/event_option_data.gd" id="2_event_option_data"]
+
+[sub_resource type="Resource" id="Option_1"]
+script = ExtResource("2_event_option_data")
+label = "Listen to the whole story (heal 25%)"
+result_text = "It takes an hour. Somehow you feel rested."
+heal_percent = 25
+
+[sub_resource type="Resource" id="Option_2"]
+script = ExtResource("2_event_option_data")
+label = "Help him hunt the spoon (lose 10 HP, gain a relic)"
+result_text = "The spoon fought dirty. The tortoise gives you a gift."
+hp_delta = -10
+random_relic = true
+
+[sub_resource type="Resource" id="Option_3"]
+script = ExtResource("2_event_option_data")
+label = "Back away slowly"
+result_text = "He's still talking as you leave."
+
+[resource]
+script = ExtResource("1_main")
+id = &"teapot_tortoise"
+title = "The Teapot Tortoise"
+body = "An elderly tortoise with a teapot for a shell is complaining, loudly, about a spoon that wronged him in 1847."
+options = [SubResource("Option_1"), SubResource("Option_2"), SubResource("Option_3")]

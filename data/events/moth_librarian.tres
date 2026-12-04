@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="EventData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/event_data.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/data/event_option_data.gd" id="2_event_option_data"]
+
+[sub_resource type="Resource" id="Option_1"]
+script = ExtResource("2_event_option_data")
+label = "Borrow a book (add a random card)"
+result_text = "The pages are warm, as if someone was just reading them."
+add_random_card = true
+
+[sub_resource type="Resource" id="Option_2"]
+script = ExtResource("2_event_option_data")
+label = "Pay the late fees (pay 35 Buttons, gain a relic)"
+result_text = "She stamps your hand. Something rare slides across the desk."
+min_gold = 35
+gold_delta = -35
+random_relic = true
+
+[sub_resource type="Resource" id="Option_3"]
+script = ExtResource("2_event_option_data")
+label = "Leave quietly"
+result_text = "Shhh."
+
+[resource]
+script = ExtResource("1_main")
+id = &"moth_librarian"
+title = "The Moth Librarian"
+body = "Between dusty stacks, a moth in spectacles squints at you. \"Overdue,\" she says. You've never been here before."
+options = [SubResource("Option_1"), SubResource("Option_2"), SubResource("Option_3")]

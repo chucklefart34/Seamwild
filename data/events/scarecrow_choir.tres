@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="EventData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/event_data.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/data/event_option_data.gd" id="2_event_option_data"]
+
+[sub_resource type="Resource" id="Option_1"]
+script = ExtResource("2_event_option_data")
+label = "Sing along (add a Scarecrow to your deck)"
+result_text = "One of them follows you home."
+add_card_id = &"scarecrow"
+
+[sub_resource type="Resource" id="Option_2"]
+script = ExtResource("2_event_option_data")
+label = "Heckle (gain 30 Buttons, lose 4 HP)"
+result_text = "They pelt you with straw and loose change."
+gold_delta = 30
+hp_delta = -4
+
+[resource]
+script = ExtResource("1_main")
+id = &"scarecrow_choir"
+title = "The Scarecrow Choir"
+body = "Six scarecrows sing in perfect harmony to an empty field. They pause, expectantly, when you arrive."
+options = [SubResource("Option_1"), SubResource("Option_2")]

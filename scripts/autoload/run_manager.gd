@@ -8,6 +8,8 @@ const XP_PER_LEVEL: int = 250
 const MAX_SPOOL_LEVEL: int = 10
 
 var current_run: RunState = null
+## Summary of the most recently finished run, shown by the run-end screen.
+var last_result: Dictionary = {}
 
 
 func _ready() -> void:
@@ -69,17 +71,6 @@ func has_pending_combat() -> bool:
 	return pending_combat_id() != &""
 
 
-## Picks this floor's skirmish deterministically from the seed (no rerolling by quitting).
-## Milestone 4 replaces this with the map's encounter for the chosen node.
-func pick_skirmish() -> EnemyData:
-	var pool: Array[EnemyData] = DataRegistry.enemies_of_tier(EnemyData.Tier.NORMAL)
-	if pool.is_empty() or current_run == null:
-		return null
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = current_run.run_seed + current_run.floor_index * 31337
-	return pool[rng.randi_range(0, pool.size() - 1)]
-
-
 func begin_combat(enemy: EnemyData) -> void:
 	if current_run == null or enemy == null:
 		return
@@ -88,17 +79,301 @@ func begin_combat(enemy: EnemyData) -> void:
 	save_run()
 
 
-## Called on victory: carries HP over, pays out, advances a floor.
+## Called on victory: carries HP over, pays out, resolves the map node.
 func complete_combat(hero_hp: int, gold_reward: int) -> void:
 	if current_run == null:
 		return
 	current_run.current_hp = clampi(hero_hp, 1, current_run.max_hp)
 	current_run.gold += maxi(0, gold_reward)
-	current_run.floor_index += 1
-	current_run.map_data.erase("pending_combat")
+	finish_node()
+
+
+# ---------------------------------------------------------------- map & nodes
+
+## Generates the act's map on first use.
+func get_map() -> Dictionary:
+	if current_run == null:
+		return {}
+	if not current_run.map_data.has("map"):
+		current_run.map_data["map"] = QuiltMap.generate(current_run.run_seed * 31 + current_run.act * 7,
+			current_run.act)
+		save_run()
+	return current_run.map_data["map"]
+
+
+## Map position of the node you're on, or (-1, -1) before the first node.
+func current_node() -> Vector2i:
+	if current_run == null:
+		return Vector2i(-1, -1)
+	var raw: Variant = current_run.map_data.get("current", [])
+	if raw is Array and (raw as Array).size() == 2:
+		return Vector2i(int(raw[0]), int(raw[1]))
+	return Vector2i(-1, -1)
+
+
+func current_node_type() -> int:
+	return QuiltMap.node_type(get_map(), current_node())
+
+
+## True once the current node's screen has been completed.
+func is_node_done() -> bool:
+	return current_run == null or bool(current_run.map_data.get("node_done", true))
+
+
+func reachable_nodes() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	if current_run == null or not is_node_done():
+		return out
+	return QuiltMap.reachable(get_map(), current_node())
+
+
+func visited_nodes() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	if current_run == null:
+		return out
+	for raw: Variant in current_run.map_data.get("visited", []):
+		if raw is Array and (raw as Array).size() == 2:
+			out.append(Vector2i(int(raw[0]), int(raw[1])))
+	return out
+
+
+## Moves onto a node. Returns the scene id to open, or &"" if the move is not allowed.
+func enter_node(pos: Vector2i) -> StringName:
+	if not reachable_nodes().has(pos):
+		return &""
+	var map: Dictionary = get_map()
+	var t: int = QuiltMap.node_type(map, pos)
+	current_run.map_data["current"] = [pos.x, pos.y]
+	current_run.map_data["node_done"] = false
+	var visited: Array = current_run.map_data.get("visited", [])
+	visited.append([pos.x, pos.y])
+	current_run.map_data["visited"] = visited
+	for key: String in ["pending_combat", "shop", "event", "treasure", "event_done"]:
+		current_run.map_data.erase(key)
+	current_run.floor_index = pos.x + 1
 	SaveManager.set_stat_max("best_floor", current_run.floor_index)
-	SaveManager.save_profile()
+	if t == QuiltMap.NodeType.COMBAT or t == QuiltMap.NodeType.ELITE or t == QuiltMap.NodeType.BOSS:
+		begin_combat(enemy_for_node(t, pos))
 	save_run()
+	return scene_for_current_node()
+
+
+## Screen for the node you're on (used by Continue / Resume too).
+func scene_for_current_node() -> StringName:
+	var t: int = current_node_type()
+	if t == QuiltMap.NodeType.COMBAT or t == QuiltMap.NodeType.ELITE or t == QuiltMap.NodeType.BOSS:
+		return &"combat"
+	if t == QuiltMap.NodeType.REST:
+		return &"rest"
+	if t == QuiltMap.NodeType.TREASURE:
+		return &"treasure"
+	if t == QuiltMap.NodeType.SHOP:
+		return &"shop"
+	if t == QuiltMap.NodeType.EVENT:
+		return &"event"
+	return &"map"
+
+
+func finish_node() -> void:
+	if current_run == null:
+		return
+	current_run.map_data["node_done"] = true
+	current_run.map_data.erase("pending_combat")
+	save_run()
+
+
+func enemy_for_node(t: int, pos: Vector2i) -> EnemyData:
+	var tier: int = EnemyData.Tier.NORMAL
+	if t == QuiltMap.NodeType.ELITE:
+		tier = EnemyData.Tier.ELITE
+	elif t == QuiltMap.NodeType.BOSS:
+		tier = EnemyData.Tier.BOSS
+	var pool: Array[EnemyData] = DataRegistry.enemies_of_tier(tier)
+	if pool.is_empty():
+		pool = DataRegistry.enemies_of_tier(EnemyData.Tier.NORMAL)
+	if pool.is_empty():
+		return null
+	var rng: RandomNumberGenerator = node_rng(pos, 1)
+	return pool[rng.randi_range(0, pool.size() - 1)]
+
+
+## Deterministic RNG per node and purpose, so quitting and returning never rerolls anything.
+func node_rng(pos: Vector2i, purpose: int) -> RandomNumberGenerator:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = current_run.run_seed + current_run.act * 1000003 + pos.x * 7919 + pos.y * 104729 + purpose * 31
+	return rng
+
+
+# ---------------------------------------------------------------- shop
+
+const CARD_PRICES: Dictionary = {CardData.Rarity.COMMON: 50, CardData.Rarity.UNCOMMON: 75, CardData.Rarity.RARE: 150}
+const RELIC_PRICES: Dictionary = {RelicData.Rarity.COMMON: 150, RelicData.Rarity.UNCOMMON: 200, RelicData.Rarity.RARE: 260}
+const REMOVAL_BASE_PRICE: int = 75
+const REMOVAL_PRICE_STEP: int = 25
+
+
+## The Peddler's stock for the current node; generated once and saved (sold items stay sold).
+func shop_stock() -> Dictionary:
+	if current_run.map_data.has("shop"):
+		return current_run.map_data["shop"]
+	var rng: RandomNumberGenerator = node_rng(current_node(), 3)
+	var cards: Array = []
+	var pool: Array[CardData] = DataRegistry.reward_pool()
+	for i: int in 5:
+		if pool.is_empty():
+			break
+		var card: CardData = pool[rng.randi_range(0, pool.size() - 1)]
+		pool.erase(card)
+		var price: int = int(CARD_PRICES.get(card.rarity, 60)) + rng.randi_range(-6, 6)
+		cards.append({"id": String(card.id), "price": price, "sold": false})
+	var relics: Array = []
+	for relic: RelicData in relic_choices(rng, 2):
+		var price: int = int(RELIC_PRICES.get(relic.rarity, 180)) + rng.randi_range(-10, 10)
+		relics.append({"id": String(relic.id), "price": price, "sold": false})
+	var removals: int = int(current_run.map_data.get("removals", 0))
+	var stock: Dictionary = {
+		"cards": cards,
+		"relics": relics,
+		"removal_price": REMOVAL_BASE_PRICE + removals * REMOVAL_PRICE_STEP,
+		"removal_used": false,
+	}
+	current_run.map_data["shop"] = stock
+	save_run()
+	return stock
+
+
+## Buys stock entry `index` from list "cards" or "relics". Returns true on success.
+func shop_buy(list_name: String, index: int) -> bool:
+	var stock: Dictionary = shop_stock()
+	var items: Array = stock.get(list_name, [])
+	if index < 0 or index >= items.size():
+		return false
+	var item: Dictionary = items[index]
+	var price: int = int(item["price"])
+	if bool(item["sold"]) or current_run.gold < price:
+		return false
+	current_run.gold -= price
+	item["sold"] = true
+	if list_name == "cards":
+		add_card_to_deck(StringName(str(item["id"])))
+	else:
+		obtain_relic(StringName(str(item["id"])))
+	save_run()
+	return true
+
+
+func shop_remove_card(deck_index: int) -> bool:
+	var stock: Dictionary = shop_stock()
+	var price: int = int(stock["removal_price"])
+	if bool(stock["removal_used"]) or current_run.gold < price or current_run.deck.size() <= 1:
+		return false
+	current_run.gold -= price
+	stock["removal_used"] = true
+	current_run.map_data["removals"] = int(current_run.map_data.get("removals", 0)) + 1
+	remove_card_at(deck_index)
+	save_run()
+	return true
+
+
+# ---------------------------------------------------------------- events
+
+## The Curio for the current node; picked once (avoiding repeats this run) and saved.
+func current_event() -> EventData:
+	var saved: String = str(current_run.map_data.get("event", ""))
+	if saved != "":
+		return DataRegistry.get_event(StringName(saved))
+	var seen: Array = current_run.map_data.get("seen_events", [])
+	var pool: Array[EventData] = []
+	for event: EventData in DataRegistry.all_events():
+		if not seen.has(String(event.id)):
+			pool.append(event)
+	if pool.is_empty():
+		pool = DataRegistry.all_events()
+	if pool.is_empty():
+		return null
+	var event: EventData = pool[node_rng(current_node(), 4).randi_range(0, pool.size() - 1)]
+	seen.append(String(event.id))
+	current_run.map_data["seen_events"] = seen
+	current_run.map_data["event"] = String(event.id)
+	save_run()
+	return event
+
+
+func can_choose_option(option: EventOptionData) -> bool:
+	return current_run.gold >= option.min_gold
+
+
+## Applies an option's outcomes (except remove_card, which the UI handles with a picker).
+## Returns extra lines describing what happened.
+func apply_event_option(option: EventOptionData) -> PackedStringArray:
+	var notes: PackedStringArray = PackedStringArray()
+	var rng: RandomNumberGenerator = node_rng(current_node(), 5)
+	if option.gold_delta != 0:
+		gain_gold(option.gold_delta)
+		notes.append("%+d Buttons" % option.gold_delta)
+	if option.hp_delta != 0:
+		change_hp(option.hp_delta)
+		notes.append("%+d HP" % option.hp_delta)
+	if option.heal_percent > 0:
+		var amount: int = ceili(current_run.max_hp * option.heal_percent / 100.0)
+		change_hp(amount)
+		notes.append("+%d HP" % amount)
+	if option.max_hp_delta != 0:
+		change_max_hp(option.max_hp_delta)
+		notes.append("%+d max HP" % option.max_hp_delta)
+	if option.add_card_id != &"" and DataRegistry.get_card(option.add_card_id) != null:
+		add_card_to_deck(option.add_card_id)
+		notes.append("Added %s to your deck" % DataRegistry.get_card(option.add_card_id).display_name)
+	if option.add_random_card:
+		var card: CardData = random_reward_card(rng)
+		if card != null:
+			add_card_to_deck(card.id)
+			notes.append("Added %s to your deck" % card.display_name)
+	for i: int in option.upgrade_random_count:
+		var options: Array[int] = upgradable_indices()
+		if options.is_empty():
+			break
+		var index: int = options[rng.randi_range(0, options.size() - 1)]
+		var before: String = DataRegistry.get_card(current_run.deck[index]).display_name
+		upgrade_card(index)
+		notes.append("Upgraded %s" % before)
+	var relic_id: StringName = option.relic_id
+	if option.random_relic:
+		var picks: Array[RelicData] = relic_choices(rng, 1)
+		relic_id = picks[0].id if not picks.is_empty() else &""
+		if relic_id == &"":
+			gain_gold(50)
+			notes.append("+50 Buttons (no relics left)")
+	if relic_id != &"" and DataRegistry.get_relic(relic_id) != null:
+		obtain_relic(relic_id, false)
+		notes.append("Gained %s" % DataRegistry.get_relic(relic_id).display_name)
+	save_run()
+	return notes
+
+
+# ---------------------------------------------------------------- run resources
+
+func gain_gold(amount: int) -> void:
+	current_run.gold = maxi(0, current_run.gold + amount)
+
+
+func change_hp(amount: int) -> void:
+	current_run.current_hp = clampi(current_run.current_hp + amount, 1, current_run.max_hp)
+
+
+func change_max_hp(amount: int) -> void:
+	current_run.max_hp = maxi(1, current_run.max_hp + amount)
+	current_run.current_hp = clampi(current_run.current_hp + maxi(0, amount), 1, current_run.max_hp)
+
+
+func remove_card_at(deck_index: int) -> void:
+	if deck_index >= 0 and deck_index < current_run.deck.size():
+		current_run.deck.remove_at(deck_index)
+
+
+func random_reward_card(rng: RandomNumberGenerator) -> CardData:
+	var pool: Array[CardData] = DataRegistry.reward_pool()
+	return pool[rng.randi_range(0, pool.size() - 1)] if not pool.is_empty() else null
 
 
 # ---------------------------------------------------------------- relics & upgrades
@@ -122,11 +397,6 @@ func obtain_relic(relic_id: StringName, save: bool = true) -> void:
 	SaveManager.mark_seen("seen_relics", relic_id)
 	if save:
 		save_run()
-
-
-## Relics offered after a fight: every 3rd floor (Milestone 4 moves this to elites/treasure).
-func relic_reward_due() -> bool:
-	return current_run != null and current_run.floor_index > 0 and current_run.floor_index % 3 == 0
 
 
 func relic_choices(rng: RandomNumberGenerator, count: int) -> Array[RelicData]:
@@ -216,6 +486,16 @@ func end_run(victory: bool) -> Array[StringName]:
 			newly_unlocked.append(character.id)
 
 	SaveManager.save_profile()
+	var character: CharacterData = DataRegistry.get_character(run.character_id)
+	last_result = {
+		"victory": victory,
+		"character": character.display_name if character else String(run.character_id),
+		"floor": floor_reached,
+		"score": score,
+		"deck_size": run.deck.size(),
+		"relics": run.relics.size(),
+		"unlocked": newly_unlocked,
+	}
 	EventBus.run_ended.emit(victory, newly_unlocked)
 	return newly_unlocked
 

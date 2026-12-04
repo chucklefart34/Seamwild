@@ -107,7 +107,7 @@ func _on_begin() -> void:
 		AudioManager.play_ui(&"error")
 		return
 	RunManager.start_new_run(_selected)
-	GameManager.goto(&"run_overview")
+	GameManager.goto(&"map")
 
 
 func _go_back() -> void:

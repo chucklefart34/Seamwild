@@ -8,6 +8,7 @@ const CHARACTER_DIR: String = "res://data/characters/"
 const CARD_DIR: String = "res://data/cards/"
 const ENEMY_DIR: String = "res://data/enemies/"
 const RELIC_DIR: String = "res://data/relics/"
+const EVENT_DIR: String = "res://data/events/"
 
 static var _characters: Array[CharacterData] = []
 static var _characters_by_id: Dictionary = {}
@@ -17,6 +18,7 @@ static var _cards_loaded: bool = false
 static var _enemies_loaded: bool = false
 static var _relics_by_id: Dictionary = {}
 static var _relics_loaded: bool = false
+static var _events: Array[EventData] = []
 
 
 # ---------------------------------------------------------------- characters
@@ -131,6 +133,26 @@ static func _ensure_relics() -> void:
 		_relics_by_id[relic.id] = relic
 
 
+# ---------------------------------------------------------------- events
+
+static func all_events() -> Array[EventData]:
+	if _events.is_empty():
+		for path: String in list_resource_paths(EVENT_DIR, true):
+			var res: Resource = load(path)
+			if res is EventData:
+				_events.append(res)
+			else:
+				push_warning("DataRegistry: %s is not an EventData." % path)
+	return _events
+
+
+static func get_event(id: StringName) -> EventData:
+	for event: EventData in all_events():
+		if event.id == id:
+			return event
+	return null
+
+
 # ---------------------------------------------------------------- cache
 
 ## Clears caches (useful for hot-reloading data while developing).
@@ -140,6 +162,7 @@ static func clear_cache() -> void:
 	_cards_by_id.clear()
 	_enemies_by_id.clear()
 	_relics_by_id.clear()
+	_events.clear()
 	_cards_loaded = false
 	_enemies_loaded = false
 	_relics_loaded = false

@@ -96,17 +96,6 @@ jobs:
           name: Seamwild-Windows
           path: build/windows/
 
-      - name: Publish to the "latest" pre-release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          cd build/windows && zip -qr ../../Seamwild-Windows.zip . && cd ../..
-          gh release delete latest --yes --cleanup-tag || true
-          gh release create latest Seamwild-Windows.zip --prerelease \
-            --title "Latest build (${GITHUB_SHA::7})" \
-            --notes "Automatic build of main @ ${GITHUB_SHA::7}. Windows: download, unzip, run Seamwild.exe."
-
   # ---------------------------------------------------------------- iOS build
   # Always produces the Xcode project. If the signing secrets below are set, it also builds a
   # signed .ipa and (with App Store Connect API secrets) uploads it to TestFlight.
@@ -169,6 +158,29 @@ jobs:
           name: Seamwild-iOS-XcodeProject
           path: build/ios/
 
+      # Unsigned .ipa for sideloading (AltStore, Sideloadly, SideStore, TrollStore): those tools
+      # re-sign the app with your own Apple ID on install.
+      - name: Build unsigned IPA for sideloading
+        run: |
+          PROJ=$(ls -d build/ios/*.xcodeproj | head -1)
+          SCHEME=$(basename "$PROJ" .xcodeproj)
+          xcodebuild -project "$PROJ" -scheme "$SCHEME" -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/dd \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" build | tail -n 40
+          APP=$(find build/dd/Build/Products -maxdepth 2 -name "*.app" -type d | head -1)
+          echo "Built app: $APP"
+          test -n "$APP"
+          rm -rf build/sideload && mkdir -p build/sideload/Payload
+          cp -R "$APP" build/sideload/Payload/
+          (cd build/sideload && zip -qry ../Seamwild-sideload.ipa Payload)
+          ls -la build/Seamwild-sideload.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Seamwild-iOS-sideload-ipa
+          path: build/Seamwild-sideload.ipa
+
       - name: Build signed IPA
         if: env.IOS_P12_BASE64 != '' && env.IOS_PROFILE_BASE64 != '' && env.IOS_TEAM_ID != ''
         run: |
@@ -230,3 +242,34 @@ jobs:
           echo "$ASC_KEY_P8_BASE64" | base64 --decode > ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
           xcrun altool --upload-app -f build/ios/ipa/*.ipa -t ios \
             --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+
+  # ---------------------------------------------------------------- publish
+  release:
+    needs: [windows, ios]
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.windows.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Publish the "latest" pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          ls -R artifacts | head -50
+          (cd artifacts/Seamwild-Windows && zip -qr ../../Seamwild-Windows.zip .)
+          FILES="Seamwild-Windows.zip"
+          if [ -f artifacts/Seamwild-iOS-sideload-ipa/Seamwild-sideload.ipa ]; then
+            cp artifacts/Seamwild-iOS-sideload-ipa/Seamwild-sideload.ipa Seamwild-iOS-sideload.ipa
+            FILES="$FILES Seamwild-iOS-sideload.ipa"
+          fi
+          if [ -d artifacts/Seamwild-iOS-ipa ]; then
+            cp artifacts/Seamwild-iOS-ipa/*.ipa Seamwild-iOS-signed.ipa && FILES="$FILES Seamwild-iOS-signed.ipa"
+          fi
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest $FILES --prerelease --target "$GITHUB_SHA" \
+            --title "Latest build (${GITHUB_SHA::7})" \
+            --notes "Automatic build of main @ ${GITHUB_SHA::7}.
+          - Windows: download Seamwild-Windows.zip, unzip, run Seamwild.exe.
+          - iPhone/iPad: Seamwild-iOS-sideload.ipa is unsigned; install it with AltStore, SideStore or Sideloadly (they sign it with your Apple ID)."

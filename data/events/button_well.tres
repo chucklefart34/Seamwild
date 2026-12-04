@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="EventData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/event_data.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/data/event_option_data.gd" id="2_event_option_data"]
+
+[sub_resource type="Resource" id="Option_1"]
+script = ExtResource("2_event_option_data")
+label = "Reach in deep (lose 6 HP, gain 60 Buttons)"
+result_text = "Your fingers come back nipped and full."
+hp_delta = -6
+gold_delta = 60
+
+[sub_resource type="Resource" id="Option_2"]
+script = ExtResource("2_event_option_data")
+label = "Toss a coin in (pay 20 Buttons, upgrade 2 random cards)"
+result_text = "The well hums. Your deck feels sharper."
+min_gold = 20
+gold_delta = -20
+upgrade_random_count = 2
+
+[sub_resource type="Resource" id="Option_3"]
+script = ExtResource("2_event_option_data")
+label = "Leave it be"
+result_text = "Some wells are better left wishing."
+
+[resource]
+script = ExtResource("1_main")
+id = &"button_well"
+title = "The Button Well"
+body = "A stone well, filled to the brim with buttons of every size. Something at the bottom glints. Something else bites."
+options = [SubResource("Option_1"), SubResource("Option_2"), SubResource("Option_3")]

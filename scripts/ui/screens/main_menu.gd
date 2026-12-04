@@ -84,7 +84,7 @@ func _stats_text() -> String:
 
 
 func _on_continue() -> void:
-	GameManager.goto(&"run_overview")
+	GameManager.goto(&"map")
 
 
 func _on_new_run() -> void:

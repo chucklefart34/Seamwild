@@ -1,0 +1,61 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/data/intent_data.gd" id="2_intent_data"]
+[ext_resource type="Resource" path="res://data/cards/minions/thimble_gnat.tres" id="3_thimble_gnat"]
+
+[sub_resource type="Resource" id="Intent_1"]
+script = ExtResource("2_intent_data")
+kind = 0
+amount = 12
+lane_rule = 2
+fixed_lane = 0
+terrain = 0
+
+[sub_resource type="Resource" id="Intent_2"]
+script = ExtResource("2_intent_data")
+kind = 1
+amount = 0
+lane_rule = 4
+fixed_lane = 0
+terrain = 0
+summon = ExtResource("3_thimble_gnat")
+
+[sub_resource type="Resource" id="Intent_3"]
+script = ExtResource("2_intent_data")
+kind = 2
+amount = 12
+lane_rule = 0
+fixed_lane = 0
+terrain = 0
+
+[sub_resource type="Resource" id="Intent_4"]
+script = ExtResource("2_intent_data")
+kind = 0
+amount = 16
+lane_rule = 3
+fixed_lane = 0
+terrain = 0
+
+[sub_resource type="Resource" id="Intent_5"]
+script = ExtResource("2_intent_data")
+kind = 4
+amount = 2
+lane_rule = 0
+fixed_lane = 0
+terrain = 0
+
+[resource]
+script = ExtResource("1_main")
+id = &"pincushion_ogre"
+display_name = "Pincushion Ogre"
+title = "Bristling Brute"
+tier = 1
+max_hp = 96
+accent_color = Color(0.85, 0.42, 0.4, 1)
+intents = [SubResource("Intent_1"), SubResource("Intent_2"), SubResource("Intent_3"), SubResource("Intent_4"), SubResource("Intent_5")]
+starting_terrain = PackedInt32Array(0, 2, 0)
+starting_minions = [ExtResource("3_thimble_gnat"), ExtResource("3_thimble_gnat")]
+starting_minion_lanes = PackedInt32Array(0, 2)
+gold_min = 30
+gold_max = 40

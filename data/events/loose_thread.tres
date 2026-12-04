@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="EventData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/event_data.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/data/event_option_data.gd" id="2_event_option_data"]
+
+[sub_resource type="Resource" id="Option_1"]
+script = ExtResource("2_event_option_data")
+label = "Pull it (remove a card from your deck)"
+result_text = "Something you didn't need comes undone."
+remove_card = true
+
+[sub_resource type="Resource" id="Option_2"]
+script = ExtResource("2_event_option_data")
+label = "Tie it off (+5 max HP)"
+result_text = "The knot holds. So do you."
+max_hp_delta = 5
+
+[resource]
+script = ExtResource("1_main")
+id = &"loose_thread"
+title = "A Loose Thread"
+body = "A glowing thread pokes out of the ground. Pull it, and something unravels. Tie it, and something holds."
+options = [SubResource("Option_1"), SubResource("Option_2")]

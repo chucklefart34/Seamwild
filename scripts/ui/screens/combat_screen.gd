@@ -558,10 +558,16 @@ func _show_victory() -> void:
 	_victory_rng = RandomNumberGenerator.new()
 	_victory_rng.seed = run.run_seed + run.floor_index * 104729 + 3
 	_victory_gold = _victory_rng.randi_range(enemy.gold_min, maxi(enemy.gold_min, enemy.gold_max))
-	RunManager.complete_combat(controller.state.hero_hp, _victory_gold)
+	var node_type: int = RunManager.current_node_type()
 	Haptics.heavy()
+	if node_type == QuiltMap.NodeType.BOSS:
+		RunManager.complete_combat(controller.state.hero_hp, _victory_gold)
+		RunManager.end_run(true)
+		GameManager.goto(&"run_end")
+		return
+	RunManager.complete_combat(controller.state.hero_hp, _victory_gold)
 	var intro: String = "%s is unstitched. +%d Buttons." % [enemy.display_name, _victory_gold]
-	if RunManager.relic_reward_due():
+	if node_type == QuiltMap.NodeType.ELITE:
 		var choices: Array[RelicData] = RunManager.relic_choices(_victory_rng, 2)
 		if not choices.is_empty():
 			_show_relic_step(intro, choices)
@@ -644,22 +650,14 @@ func _on_upgrade_chosen(view: CardView) -> void:
 		return
 	_reward_taken = true
 	RunManager.upgrade_card(int(view.get_meta(&"deck_index")))
-	GameManager.goto(&"run_overview")
+	GameManager.goto(&"map")
 
 
 func _show_defeat() -> void:
-	var floor_reached: int = run.floor_index
-	var unlocked: Array[StringName] = RunManager.end_run(false)
+	RunManager.end_run(false)
 	Haptics.heavy()
-	var text: String = "Your thread snapped on floor %d." % floor_reached
-	for id: StringName in unlocked:
-		var who: CharacterData = DataRegistry.get_character(id)
-		if who != null:
-			text += "\nNew Wanderer unlocked: %s!" % who.display_name
-	var box: VBoxContainer = _result_panel("Defeated", text)
-	var back: Button = make_button("Return to Menu", &"PrimaryButton", _go_menu, 300)
-	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	box.add_child(back)
+	await get_tree().create_timer(SettingsManager.anim_time(0.8)).timeout
+	GameManager.goto(&"run_end")
 
 
 func _on_reward_chosen(view: CardView) -> void:
@@ -667,14 +665,14 @@ func _on_reward_chosen(view: CardView) -> void:
 		return
 	_reward_taken = true
 	RunManager.add_card_to_deck(view.card.id)
-	GameManager.goto(&"run_overview")
+	GameManager.goto(&"map")
 
 
 func _on_reward_skipped() -> void:
 	if _reward_taken:
 		return
 	_reward_taken = true
-	GameManager.goto(&"run_overview")
+	GameManager.goto(&"map")
 
 
 func _go_menu() -> void:
@@ -724,9 +722,9 @@ func _confirm_leave() -> void:
 	if _result_shown or _busy:
 		return
 	var modal: ConfirmModal = ConfirmModal.open(self, "Leave this fight?",
-		"You'll return to the run screen. The fight restarts from the beginning when you come back.",
+		"You'll return to the map. The fight restarts from the beginning when you resume it.",
 		"Leave", "Stay")
-	modal.confirmed.connect(func() -> void: GameManager.goto(&"run_overview"))
+	modal.confirmed.connect(func() -> void: GameManager.goto(&"map"))
 
 
 func _go_back() -> void:

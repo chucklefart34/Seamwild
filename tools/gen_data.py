@@ -223,6 +223,8 @@ card(MI, "briar_sprout", "Briar Sprout", "CREATURE", "MINION", 0, "EMPTY_ALLY", 
      aff="MEADOW", collectible=False)
 card(MI, "puddle_squire", "Puddle Squire", "CREATURE", "MINION", 0, "EMPTY_ALLY", "Bog-born.", atk=4, hp=7,
      aff="BOG", collectible=False)
+card(MI, "gloam_moth", "Gloam Moth", "CREATURE", "MINION", 0, "EMPTY_ALLY", "Frost-born.", atk=4, hp=8,
+     aff="FROST", collectible=False)
 card(MI, "ember_moth", "Ember Moth", "CREATURE", "MINION", 0, "EMPTY_ALLY", "Cinder-born.", atk=4, hp=5,
      aff="CINDER", collectible=False)
 
@@ -272,6 +274,85 @@ enemy("puddle_knight", "Puddle Knight", "Sworn to the Drowned Hem", 70, "0.45, 0
       [intent("STITCH_SELF", 10), intent("STRIKE", 11, "STRONGEST"), intent("RALLY", 2),
        intent("SUMMON", rule="EMPTY_ENEMY", summon="puddle_squire")],
       minions=["puddle_squire"], lanes=[1], gold=(15, 24))
+
+
+# Elites (tier 1)
+enemy("pincushion_ogre", "Pincushion Ogre", "Bristling Brute", 96, "0.85, 0.42, 0.4, 1", ["BARE", "BOG", "BARE"],
+      [intent("STRIKE", 12, "STRONGEST"), intent("SUMMON", rule="EMPTY_ENEMY", summon="thimble_gnat"),
+       intent("STITCH_SELF", 12), intent("STRIKE", 16, "EMPTY_PLAYER"), intent("RALLY", 2)],
+      minions=["thimble_gnat", "thimble_gnat"], lanes=[0, 2], gold=(30, 40), tier=1)
+enemy("knotted_hag", "Knotted Hag", "Keeper of Tangles", 86, "0.6, 0.35, 0.65, 1", ["CINDER", "BARE", "CINDER"],
+      [intent("SHIFT", rule="STRONGEST", terrain="CINDER"), intent("STRIKE", 10, "RANDOM"),
+       intent("SUMMON", rule="EMPTY_ENEMY", summon="ember_moth"), intent("STRIKE", 15, "STRONGEST")],
+      minions=["ember_moth"], lanes=[1], gold=(30, 40), tier=1)
+# Boss (tier 2)
+enemy("grandmother_gloam", "Grandmother Gloam", "The Unraveler", 170, "0.55, 0.6, 0.85, 1", ["FROST", "BARE", "FROST"],
+      [intent("SUMMON", rule="EMPTY_ENEMY", summon="gloam_moth"), intent("STRIKE", 14, "STRONGEST"),
+       intent("SHIFT", rule="STRONGEST", terrain="FROST"), intent("STITCH_SELF", 16),
+       intent("SUMMON", rule="EMPTY_ENEMY", summon="gloam_moth"), intent("STRIKE", 20, "EMPTY_PLAYER"),
+       intent("RALLY", 2)], gold=(90, 110), tier=2)
+
+
+# ------------------------------------------------------------------ events
+
+def option(label, result, **kw):
+    d = dict(label=label, result_text=result)
+    d.update(kw)
+    return d
+
+
+def event(id, title, body, options):
+    w = Writer("EventData", "res://scripts/data/event_data.gd")
+    opt_script = w.ext_id("Script", "res://scripts/data/event_option_data.gd")
+    refs = []
+    for i, o in enumerate(options):
+        sid = f"Option_{i + 1}"
+        b = [f'[sub_resource type="Resource" id="{sid}"]', f'script = ExtResource("{opt_script}")']
+        for k, v in o.items():
+            if isinstance(v, bool):
+                b.append(f"{k} = {'true' if v else 'false'}")
+            elif isinstance(v, int):
+                b.append(f"{k} = {v}")
+            elif k in ("add_card_id", "relic_id"):
+                b.append(f'{k} = &"{v}"')
+            else:
+                b.append(f"{k} = {q(v)}")
+        w.subs.append("\n".join(b))
+        refs.append(f'SubResource("{sid}")')
+    props = [f'id = &"{id}"', f'title = {q(title)}', f'body = {q(body)}', 'options = [' + ", ".join(refs) + ']']
+    w.write(os.path.join(ROOT, "data/events", id + ".tres"), props)
+
+
+event("button_well", "The Button Well",
+      "A stone well, filled to the brim with buttons of every size. Something at the bottom glints. Something else bites.",
+      [option("Reach in deep (lose 6 HP, gain 60 Buttons)", "Your fingers come back nipped and full.", hp_delta=-6, gold_delta=60),
+       option("Toss a coin in (pay 20 Buttons, upgrade 2 random cards)", "The well hums. Your deck feels sharper.",
+              min_gold=20, gold_delta=-20, upgrade_random_count=2),
+       option("Leave it be", "Some wells are better left wishing.")])
+event("teapot_tortoise", "The Teapot Tortoise",
+      "An elderly tortoise with a teapot for a shell is complaining, loudly, about a spoon that wronged him in 1847.",
+      [option("Listen to the whole story (heal 25%)", "It takes an hour. Somehow you feel rested.", heal_percent=25),
+       option("Help him hunt the spoon (lose 10 HP, gain a relic)", "The spoon fought dirty. The tortoise gives you a gift.",
+              hp_delta=-10, random_relic=True),
+       option("Back away slowly", "He's still talking as you leave.")])
+event("loose_thread", "A Loose Thread",
+      "A glowing thread pokes out of the ground. Pull it, and something unravels. Tie it, and something holds.",
+      [option("Pull it (remove a card from your deck)", "Something you didn't need comes undone.", remove_card=True),
+       option("Tie it off (+5 max HP)", "The knot holds. So do you.", max_hp_delta=5)])
+event("moth_librarian", "The Moth Librarian",
+      "Between dusty stacks, a moth in spectacles squints at you. \"Overdue,\" she says. You've never been here before.",
+      [option("Borrow a book (add a random card)", "The pages are warm, as if someone was just reading them.", add_random_card=True),
+       option("Pay the late fees (pay 35 Buttons, gain a relic)", "She stamps your hand. Something rare slides across the desk.",
+              min_gold=35, gold_delta=-35, random_relic=True),
+       option("Leave quietly", "Shhh.")])
+event("scarecrow_choir", "The Scarecrow Choir",
+      "Six scarecrows sing in perfect harmony to an empty field. They pause, expectantly, when you arrive.",
+      [option("Sing along (add a Scarecrow to your deck)", "One of them follows you home.", add_card_id="scarecrow"),
+       option("Heckle (gain 30 Buttons, lose 4 HP)", "They pelt you with straw and loose change.", gold_delta=30, hp_delta=-4)])
+event("mending_circle", "The Mending Circle",
+      "Old menders sit around a lantern, patching the edge of the world. They make room for you.",
+      [option("Rest with them (heal 15 HP)", "The lantern's warmth sinks into your bones.", hp_delta=15),
+       option("Teach them a new stitch (upgrade a random card)", "They teach you one back.", upgrade_random_count=1)])
 
 
 # ------------------------------------------------------------------ relics

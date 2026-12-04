@@ -1,0 +1,78 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/data/intent_data.gd" id="2_intent_data"]
+[ext_resource type="Resource" path="res://data/cards/minions/gloam_moth.tres" id="3_gloam_moth"]
+
+[sub_resource type="Resource" id="Intent_1"]
+script = ExtResource("2_intent_data")
+kind = 1
+amount = 0
+lane_rule = 4
+fixed_lane = 0
+terrain = 0
+summon = ExtResource("3_gloam_moth")
+
+[sub_resource type="Resource" id="Intent_2"]
+script = ExtResource("2_intent_data")
+kind = 0
+amount = 14
+lane_rule = 2
+fixed_lane = 0
+terrain = 0
+
+[sub_resource type="Resource" id="Intent_3"]
+script = ExtResource("2_intent_data")
+kind = 3
+amount = 0
+lane_rule = 2
+fixed_lane = 0
+terrain = 4
+
+[sub_resource type="Resource" id="Intent_4"]
+script = ExtResource("2_intent_data")
+kind = 2
+amount = 16
+lane_rule = 0
+fixed_lane = 0
+terrain = 0
+
+[sub_resource type="Resource" id="Intent_5"]
+script = ExtResource("2_intent_data")
+kind = 1
+amount = 0
+lane_rule = 4
+fixed_lane = 0
+terrain = 0
+summon = ExtResource("3_gloam_moth")
+
+[sub_resource type="Resource" id="Intent_6"]
+script = ExtResource("2_intent_data")
+kind = 0
+amount = 20
+lane_rule = 3
+fixed_lane = 0
+terrain = 0
+
+[sub_resource type="Resource" id="Intent_7"]
+script = ExtResource("2_intent_data")
+kind = 4
+amount = 2
+lane_rule = 0
+fixed_lane = 0
+terrain = 0
+
+[resource]
+script = ExtResource("1_main")
+id = &"grandmother_gloam"
+display_name = "Grandmother Gloam"
+title = "The Unraveler"
+tier = 2
+max_hp = 170
+accent_color = Color(0.55, 0.6, 0.85, 1)
+intents = [SubResource("Intent_1"), SubResource("Intent_2"), SubResource("Intent_3"), SubResource("Intent_4"), SubResource("Intent_5"), SubResource("Intent_6"), SubResource("Intent_7")]
+starting_terrain = PackedInt32Array(4, 0, 4)
+starting_minions = []
+starting_minion_lanes = PackedInt32Array()
+gold_min = 90
+gold_max = 110

@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/data/intent_data.gd" id="2_intent_data"]
+[ext_resource type="Resource" path="res://data/cards/minions/ember_moth.tres" id="3_ember_moth"]
+
+[sub_resource type="Resource" id="Intent_1"]
+script = ExtResource("2_intent_data")
+kind = 3
+amount = 0
+lane_rule = 2
+fixed_lane = 0
+terrain = 3
+
+[sub_resource type="Resource" id="Intent_2"]
+script = ExtResource("2_intent_data")
+kind = 0
+amount = 10
+lane_rule = 0
+fixed_lane = 0
+terrain = 0
+
+[sub_resource type="Resource" id="Intent_3"]
+script = ExtResource("2_intent_data")
+kind = 1
+amount = 0
+lane_rule = 4
+fixed_lane = 0
+terrain = 0
+summon = ExtResource("3_ember_moth")
+
+[sub_resource type="Resource" id="Intent_4"]
+script = ExtResource("2_intent_data")
+kind = 0
+amount = 15
+lane_rule = 2
+fixed_lane = 0
+terrain = 0
+
+[resource]
+script = ExtResource("1_main")
+id = &"knotted_hag"
+display_name = "Knotted Hag"
+title = "Keeper of Tangles"
+tier = 1
+max_hp = 86
+accent_color = Color(0.6, 0.35, 0.65, 1)
+intents = [SubResource("Intent_1"), SubResource("Intent_2"), SubResource("Intent_3"), SubResource("Intent_4")]
+starting_terrain = PackedInt32Array(3, 0, 3)
+starting_minions = [ExtResource("3_ember_moth")]
+starting_minion_lanes = PackedInt32Array(1)
+gold_min = 30
+gold_max = 40

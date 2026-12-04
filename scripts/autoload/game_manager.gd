@@ -6,8 +6,13 @@ const SCENES: Dictionary = {
 	&"main_menu": "res://scenes/menus/main_menu.tscn",
 	&"character_select": "res://scenes/menus/character_select.tscn",
 	&"settings": "res://scenes/menus/settings_screen.tscn",
-	&"run_overview": "res://scenes/run/run_overview.tscn",
+	&"map": "res://scenes/run/map_screen.tscn",
 	&"combat": "res://scenes/combat/combat_screen.tscn",
+	&"rest": "res://scenes/run/rest_screen.tscn",
+	&"treasure": "res://scenes/run/treasure_screen.tscn",
+	&"shop": "res://scenes/run/shop_screen.tscn",
+	&"event": "res://scenes/run/event_screen.tscn",
+	&"run_end": "res://scenes/run/run_end_screen.tscn",
 }
 
 const FADE_SECONDS: float = 0.18

@@ -13,6 +13,8 @@ func _ready() -> void:
 	_check_scripts("res://scripts")
 	_check_resources("res://data")
 	_check_combat()
+	_check_maps()
+	_check_run_flow()
 	_check_scenes()
 	if _failures.is_empty():
 		print("SMOKE TEST PASSED")
@@ -172,6 +174,95 @@ func _simulate(enemy: EnemyData, deck: Array[CardData], character: CharacterData
 			"win" if c.state.outcome == CombatState.Outcome.VICTORY else "loss", turns, c.state.hero_hp])
 
 
+func _check_maps() -> void:
+	for seed_value: int in range(1, 301):
+		var map: Dictionary = QuiltMap.generate(seed_value, 1)
+		var nodes: Array[Vector2i] = QuiltMap.all_nodes(map)
+		if QuiltMap.reachable(map, Vector2i(-1, -1)).is_empty():
+			_fail("map %d: no start nodes" % seed_value)
+		for pos: Vector2i in nodes:
+			var t: int = QuiltMap.node_type(map, pos)
+			if t < 0:
+				_fail("map %d: untyped node %s" % [seed_value, pos])
+			if pos.x < QuiltMap.BOSS_ROW and QuiltMap.next_of(map, pos).is_empty():
+				_fail("map %d: dead end at %s" % [seed_value, pos])
+			if pos.x == QuiltMap.BOSS_ROW and t != QuiltMap.NodeType.BOSS:
+				_fail("map %d: non-boss in boss row" % seed_value)
+			if pos.x == QuiltMap.REST_ROW and t != QuiltMap.NodeType.REST:
+				_fail("map %d: row %d should be Hearths" % [seed_value, pos.x])
+			if t == QuiltMap.NodeType.ELITE and pos.x < QuiltMap.FIRST_ELITE_ROW:
+				_fail("map %d: early elite" % seed_value)
+			if t == QuiltMap.NodeType.BOSS and pos.x != QuiltMap.BOSS_ROW:
+				_fail("map %d: stray boss" % seed_value)
+	print("maps checked: 300")
+
+
+## Walks a whole run through the map using RunManager, resolving every node type.
+func _check_run_flow() -> void:
+	var wren: CharacterData = DataRegistry.get_character(&"wren")
+	RunManager.start_new_run(wren, 777)
+	RunManager.current_run.gold = 999
+	var types_seen: Dictionary = {}
+	var steps: int = 0
+	while steps < 20:
+		steps += 1
+		var options: Array[Vector2i] = RunManager.reachable_nodes()
+		if options.is_empty():
+			_fail("run flow: no reachable nodes at %s" % RunManager.current_node())
+			break
+		var pos: Vector2i = options[steps % options.size()]
+		var scene: StringName = RunManager.enter_node(pos)
+		if scene == &"" or not GameManager.SCENES.has(scene):
+			_fail("run flow: bad scene for %s" % pos)
+			break
+		var t: int = RunManager.current_node_type()
+		types_seen[QuiltMap.type_name(t)] = true
+		if RunManager.current_run.floor_index != pos.x + 1:
+			_fail("run flow: floor mismatch")
+		if scene == &"combat":
+			if not RunManager.has_pending_combat():
+				_fail("run flow: combat node without enemy")
+			RunManager.complete_combat(RunManager.current_run.current_hp, 10)
+			if t == QuiltMap.NodeType.BOSS:
+				RunManager.end_run(true)
+				break
+		elif scene == &"shop":
+			var stock: Dictionary = RunManager.shop_stock()
+			if (stock["cards"] as Array).is_empty():
+				_fail("run flow: empty shop")
+			var deck_before: int = RunManager.current_run.deck.size()
+			if not RunManager.shop_buy("cards", 0) or RunManager.current_run.deck.size() != deck_before + 1:
+				_fail("run flow: shop purchase failed")
+			if not RunManager.shop_remove_card(0):
+				_fail("run flow: card removal failed")
+			RunManager.finish_node()
+		elif scene == &"event":
+			var event: EventData = RunManager.current_event()
+			if event == null or event.get_options().is_empty():
+				_fail("run flow: event missing")
+			else:
+				for option: EventOptionData in event.get_options():
+					if not option.remove_card and RunManager.can_choose_option(option):
+						RunManager.apply_event_option(option)
+						break
+			RunManager.finish_node()
+		else:
+			RunManager.finish_node()
+	if RunManager.has_active_run():
+		_fail("run flow: boss not reached in 20 steps")
+		RunManager.end_run(false)
+	elif not bool(RunManager.last_result.get("victory", false)):
+		_fail("run flow: run did not end in victory")
+	print("run flow ok, node types visited: %s" % ", ".join(PackedStringArray(types_seen.keys())))
+	# Every event option must apply cleanly.
+	RunManager.start_new_run(wren, 778)
+	RunManager.current_run.gold = 999
+	for event: EventData in DataRegistry.all_events():
+		for option: EventOptionData in event.get_options():
+			RunManager.apply_event_option(option)
+	RunManager.end_run(false)
+
+
 func _check_scenes() -> void:
 	# Combat needs a run with a pending fight.
 	var wren: CharacterData = DataRegistry.get_character(&"wren")
@@ -184,7 +275,7 @@ func _check_scenes() -> void:
 	RunManager.obtain_relic(&"thimble_of_plenty")
 	if RunManager.current_run.max_hp != wren.max_hp + 8:
 		_fail("Thimble of Plenty did not raise max HP")
-	RunManager.begin_combat(RunManager.pick_skirmish())
+	RunManager.enter_node(RunManager.reachable_nodes()[0])
 	for path: String in _files("res://scenes", ".tscn"):
 		var packed: PackedScene = load(path) as PackedScene
 		if packed == null:

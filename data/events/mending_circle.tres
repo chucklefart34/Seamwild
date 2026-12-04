@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="EventData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/event_data.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/data/event_option_data.gd" id="2_event_option_data"]
+
+[sub_resource type="Resource" id="Option_1"]
+script = ExtResource("2_event_option_data")
+label = "Rest with them (heal 15 HP)"
+result_text = "The lantern's warmth sinks into your bones."
+hp_delta = 15
+
+[sub_resource type="Resource" id="Option_2"]
+script = ExtResource("2_event_option_data")
+label = "Teach them a new stitch (upgrade a random card)"
+result_text = "They teach you one back."
+upgrade_random_count = 1
+
+[resource]
+script = ExtResource("1_main")
+id = &"mending_circle"
+title = "The Mending Circle"
+body = "Old menders sit around a lantern, patching the edge of the world. They make room for you."
+options = [SubResource("Option_1"), SubResource("Option_2")]
