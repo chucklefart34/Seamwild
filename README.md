@@ -1,9 +1,13 @@
-# Seamwild — Milestones 1–2: Foundation + Combat
+# Seamwild — Milestones 1–3: Foundation, Combat, Card Systems
 
 Godot 4.7.x · GDScript · Mobile renderer · landscape · no plugins.
 See `docs/GAME_DESIGN.md` for the game and `docs/ARCHITECTURE.md` for systems and the roadmap.
 
-## Open & run
+## Play the latest build
+- **Windows:** [Releases → latest](../../releases/tag/latest) → download `Seamwild-Windows.zip`, unzip, run `Seamwild.exe`. Rebuilt automatically on every push to `main`.
+- **iOS:** see *iOS builds* below.
+
+## Open & run in the editor
 1. Godot Project Manager → **Import** → choose `project.godot` in this folder → Import & Edit.
 2. Press **F5**. The main menu should appear with a night sky, a button-moon and drifting motes.
 3. Nothing needs configuring in the editor: autoloads, main scene and mobile settings live in
@@ -60,11 +64,47 @@ See `docs/GAME_DESIGN.md` for the game and `docs/ARCHITECTURE.md` for systems an
 - [ ] Menu → Leave mid-fight → run screen says **Resume Fight** with the same enemy.
 - [ ] Lose (let enemies hit you) → Defeated screen → main menu, no Continue button.
 
+## Milestone 3 — Card systems
+| Feature | Where |
+|---|---|
+| **Relics** (`RelicData`): triggers (combat start, turn start, first summon, every summon, every Nth card) + passives (Spark, hand size, max HP). 3 starters + 6 findable | `scripts/data/relic_data.gd`, `data/relics/` |
+| Starting relics now work (Acorn Locket, Leaky Quill, Everlamp) | `combat_controller.gd` |
+| **Structures**: one per lane on your side; effects fire at the start of each of your turns | Bramble Fence, Scarecrow, Sunwell, Lantern Post |
+| New effects: create cards in hand, place structures, "if you control no creatures" | `effect_data.gd` |
+| **Upgrades**: every player card has a "+" version; choose "Upgrade a card instead" after a fight | `data/cards/**/<id>_plus.tres`, `RunManager.upgrade_card()` |
+| 29 cards (+29 upgraded), Mott's and Hesper's starter decks complete | `tools/gen_data.py` |
+| Relic reward every 3rd floor (moves to elites/treasure in M4) | `combat_screen.gd` |
+| CI smoke test: compiles every script, loads every resource, bot-plays ~30 fights incl. all relics and upgraded decks, opens every screen | `tests/smoke_test.gd` |
+
+### M3 test checklist
+- [ ] First creature each fight shows "Acorn Locket" + 3 Stitch and +1/+1.
+- [ ] Win a fight → "Upgrade a card instead" → tap a card → run screen shows e.g. "Snip+".
+- [ ] Reach floor 3 → after the fight, a relic choice appears before the card choice.
+- [ ] Play Bramble Fence on a lane → the lane label shows it; next turn it deals 2.
+
+## Automated builds (GitHub Actions)
+Every push runs `.github/workflows/build.yml`:
+1. **check**: Godot 4.7.2 headless import + smoke test. Fails on any script error.
+2. **windows**: exports `Seamwild.exe` → artifact + the `latest` release.
+3. **ios**: exports the Xcode project (artifact `Seamwild-iOS-XcodeProject`). With signing secrets it also builds a signed `.ipa`, and with App Store Connect secrets it uploads to TestFlight.
+
+### iOS builds
+Apple only lets signed apps run on an iPhone, which requires an [Apple Developer Program](https://developer.apple.com/programs/) membership ($99/yr). Once you have one, add these repo secrets (Settings → Secrets and variables → Actions):
+
+| Secret | What it is |
+|---|---|
+| `IOS_TEAM_ID` | Your 10-character Team ID (developer.apple.com → Membership) |
+| `IOS_P12_BASE64` | Your *Apple Distribution* certificate exported as .p12, base64-encoded |
+| `IOS_P12_PASSWORD` | The .p12 password |
+| `IOS_PROFILE_BASE64` | An App Store provisioning profile for `com.chucklefart34.seamwild`, base64-encoded |
+| `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8_BASE64` | (optional) App Store Connect API key → automatic TestFlight upload |
+
+With all of them set, every push to `main` lands in TestFlight and installs on your iPhone through the TestFlight app. Without a paid account, the alternative is a Mac: open the Xcode project artifact, sign in with a free Apple ID, and run it on a plugged-in iPhone (it expires after 7 days).
+
 ## Known limits / edge cases to watch
 - Placeholder art and sounds are generated in code. Final assets plug into `CharacterData.portrait` and `AudioManager.register_ui_sound()`.
 - Android export: enable the **VIBRATE** permission for haptics.
 - iOS can't quit itself, so the Quit button is hidden there by design.
-- Mott's and Hesper's signature cards don't exist yet (they're locked; their missing ids are skipped with a warning).
-- Starting relics (Acorn Locket etc.) are shown but don't do anything until Milestone 3 (relic system).
+- Mott's Ink and Hesper's Kindle mechanics come in Milestone 5; their starter decks already work.
 - Card text is small on phones; long-press zoom comes in Milestone 6.
 - Leaving a fight restarts it (mid-combat saving is deliberately out of scope).
